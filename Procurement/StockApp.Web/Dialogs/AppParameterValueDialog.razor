@@ -1,0 +1,36 @@
+﻿@namespace StockApp.Web.Dialogs
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(Model is null ? "Tambah nilai" : "Ubah nilai")</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
+        }
+
+        <MudTextField @bind-Value="value"
+                      Label="Nilai"
+                      MaxLength="500"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudTextField @bind-Value="label"
+                      Label="Label (opsional)"
+                      MaxLength="150"
+                      HelperText="Teks tampilan, mis. 'Excel' untuk nilai xlsx."
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      OnKeyDown="OnKeyDown" />
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel">Batal</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">OK</MudButton>
+    </DialogActions>
+</MudDialog>
