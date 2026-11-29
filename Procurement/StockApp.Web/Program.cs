@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using MudBlazor.Services;
 using StockApp.Web;
 using StockApp.Web.Services;
+using StockApp.Web.Services.Admin.Interface;
+using StockApp.Web.Services.Admin.Service;
 using StockApp.Web.Services.Auth;
 using StockApp.Web.Services.MasterData.Interface;
 using StockApp.Web.Services.MasterData.Service;
@@ -32,9 +34,12 @@ builder.Services.AddScoped(sp =>
     return new HttpClient(handler) { BaseAddress = new Uri(baseUrl) };
 });
 
+#region services scope
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IPageInfoService, PageInfoService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 builder.Services.AddScoped<IWarehouseService, WarehouseService>();
+builder.Services.AddScoped<IAppParameterService, AppParameterService>();
+#endregion
 
 await builder.Build().RunAsync();

@@ -10,6 +10,9 @@ namespace StockApp.Data
         public DbSet<UserAuth> UserAuths => Set<UserAuth>();
         public DbSet<Warehouse> Warehouses => Set<Warehouse>();
 
+        public DbSet<AppParameter> AppParameters => Set<AppParameter>();
+        public DbSet<AppParameterValue> AppParameterValues => Set<AppParameterValue>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -43,6 +46,24 @@ namespace StockApp.Data
                 e.Property(x => x.Warehouse).HasMaxLength(100);
                 e.Property(x => x.Role).HasMaxLength(50);
                 e.HasIndex(x => x.Nik).IsUnique();
+            });
+
+            builder.Entity<AppParameter>(e =>
+            {
+                e.Property(x => x.Code).HasMaxLength(100);
+                e.Property(x => x.Name).HasMaxLength(150);
+                e.Property(x => x.Description).HasMaxLength(300);
+                e.Property(x => x.UpdatedBy).HasMaxLength(100);
+                e.HasIndex(x => x.Code).IsUnique();
+            });
+
+            builder.Entity<AppParameterValue>(e =>
+            {
+                e.Property(x => x.Value).HasMaxLength(500);
+                e.Property(x => x.Label).HasMaxLength(150);
+                e.Property(x => x.UpdatedBy).HasMaxLength(100);
+                e.HasOne(x => x.Parameter).WithMany(x => x.Values).HasForeignKey(x => x.ParameterId)
+                 .OnDelete(DeleteBehavior.Cascade);
             });
         }
 
