@@ -26,6 +26,9 @@ namespace StockApp.Api.Controllers
             {
                 ["code"] = FilterFields.Text<AppParameter>(x => x.Code),
                 ["name"] = FilterFields.Text<AppParameter>(x => x.Name),
+                ["isEditable"] = FilterFields.Bool<AppParameter>(x => x.IsEditable),
+                ["isAddable"] = FilterFields.Bool<AppParameter>(x => x.IsAddable),
+                ["isEditableChild"] = FilterFields.Bool<AppParameter>(x => x.IsEditableChild),
                 ["isActive"] = FilterFields.Bool<AppParameter>(x => x.IsActive),
             };
 
@@ -36,6 +39,9 @@ namespace StockApp.Api.Controllers
             Code = e.Code,
             Name = e.Name,
             Description = e.Description,
+            IsEditable = e.IsEditable,
+            IsAddable = e.IsAddable,
+            IsEditableChild = e.IsEditableChild,
             IsActive = e.IsActive,
             ValueCount = e.Values.Count(v => v.IsActive),
         };
@@ -94,7 +100,13 @@ namespace StockApp.Api.Controllers
             var p = new AppParameter { Code = dto.Code.Trim().ToUpperInvariant(), IsActive = true, CreatedAt = now };
             ApplyHeader(p, dto, now, by);
 
-            error = SaveValues(p, dto, now, by);
+            // Parameter yang dibuat lewat halaman langsung terkunci semua. Flag true hanya untuk data
+            // yang di-inject lewat SQL (default kolom = true). Membuka kunci hanya lewat database.
+            p.IsEditable = false;
+            p.IsAddable = false;
+            p.IsEditableChild = false;
+
+            error = SaveValues(p, dto, now, by, isNew: true);
             if (error is not null) return BadRequest(new { message = error });
 
             db.AppParameters.Add(p);
@@ -117,16 +129,28 @@ namespace StockApp.Api.Controllers
             var p = await db.AppParameters.Include(x => x.Values).FirstOrDefaultAsync(x => x.Id == id);
             if (p is null) return NotFound();
 
-            var error = ValidateHeader(dto, isNew: false);
-            if (error is not null) return BadRequest(new { message = error });
-
             var now = DateTime.UtcNow;
             var by = CurrentUser();
 
-            ApplyHeader(p, dto, now, by);          // kode tidak ikut diubah
+            // IsEditable = false: header dikunci (nama, deskripsi, flag, status). Nilai tetap dicek per flag di SaveValues.
+            var headerLocked = !p.IsEditable;
+            if (!headerLocked)
+            {
+                var headerError = ValidateHeader(dto, isNew: false);
+                if (headerError is not null) return BadRequest(new { message = headerError });
 
-            error = SaveValues(p, dto, now, by);
+                var wasActive = p.IsActive;
+                ApplyHeader(p, dto, now, by);      // kode tidak ikut diubah
+
+                // menonaktifkan parameter = menghapus, hanya boleh kalau ketiga flag true
+                if (wasActive && !p.IsActive && !AllowsDelete(p))
+                    return StatusCode(403, new { message = "Parameter ini tidak bisa dinonaktifkan: salah satu flag (diubah / ditambah / nilai diubah) bernilai tidak." });
+            }
+
+            var error = SaveValues(p, dto, now, by, isNew: false);
             if (error is not null) return BadRequest(new { message = error });
+
+            if (headerLocked) { p.UpdatedAt = now; p.UpdatedBy = by; }
 
             try
             {
@@ -148,6 +172,9 @@ namespace StockApp.Api.Controllers
             var p = await db.AppParameters.FirstOrDefaultAsync(x => x.Id == id);
             if (p is null) return NotFound();
 
+            if (!AllowsDelete(p))
+                return StatusCode(403, new { message = "Parameter ini tidak bisa dinonaktifkan: salah satu flag (diubah / ditambah / nilai diubah) bernilai tidak." });
+
             p.IsActive = false;
             p.UpdatedAt = DateTime.UtcNow;
             p.UpdatedBy = CurrentUser();
@@ -156,6 +183,9 @@ namespace StockApp.Api.Controllers
         }
 
         // ---------------- helper ----------------
+
+        /// <summary>Hapus (nonaktifkan parameter, hapus nilai) hanya boleh bila ketiga flag true.</summary>
+        private static bool AllowsDelete(AppParameter p) => p.IsEditable && p.IsAddable && p.IsEditableChild;
 
         private string? CurrentUser() => User.Identity?.Name ?? User.FindFirst("name")?.Value;
 
@@ -178,13 +208,14 @@ namespace StockApp.Api.Controllers
         {
             p.Name = dto.Name.Trim();
             p.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
+            // IsEditable / IsAddable / IsEditableChild tidak diubah dari halaman; hanya lewat database.
             if (p.Id != 0) p.IsActive = dto.IsActive;
             p.UpdatedAt = now;
             p.UpdatedBy = by;
         }
 
         /// <summary>Memvalidasi dan menerapkan nilai ke entity. Mengembalikan pesan salah, atau null.</summary>
-        private static string? SaveValues(AppParameter p, AppParameterDto dto, DateTime now, string? by)
+        private static string? SaveValues(AppParameter p, AppParameterDto dto, DateTime now, string? by, bool isNew)
         {
             var incoming = dto.Values
                 .Select(v => new AppParameterValueDto
@@ -206,6 +237,30 @@ namespace StockApp.Api.Controllers
 
             if (incoming.Select(v => v.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() != incoming.Count)
                 return "Ada nilai yang kembar.";
+
+            if (!isNew)
+            {
+                var existingIds = p.Values.Select(v => v.Id).ToHashSet();
+
+                // nilai baru hanya boleh kalau IsAddable
+                if (!p.IsAddable && incoming.Any(v => v.Id == 0 || !existingIds.Contains(v.Id)))
+                    return "Parameter ini tidak boleh ditambah nilai baru.";
+
+                // nilai dihapus: hanya boleh bila ketiga flag true
+                if (!AllowsDelete(p) && p.Values.Any(ex => incoming.All(v => v.Id != ex.Id)))
+                    return "Nilai tidak bisa dihapus karena salah satu flag (diubah / ditambah / nilai diubah) bernilai tidak.";
+
+                // nilai diubah: hanya boleh kalau IsEditableChild
+                if (!p.IsEditableChild)
+                {
+                    foreach (var ex in p.Values)
+                    {
+                        var same = incoming.FirstOrDefault(v => v.Id == ex.Id);
+                        if (same is not null && (same.Value != ex.Value || same.Label != ex.Label))
+                            return "Nilai yang sudah ada tidak bisa diubah pada parameter ini.";
+                    }
+                }
+            }
 
             // Nomor urut berikutnya = nomor tertinggi yang pernah ada + 1 (dihitung sebelum ada yang dihapus).
             var nextSeq = p.Values
@@ -255,6 +310,9 @@ namespace StockApp.Api.Controllers
             Code = p.Code,
             Name = p.Name,
             Description = p.Description,
+            IsEditable = p.IsEditable,
+            IsAddable = p.IsAddable,
+            IsEditableChild = p.IsEditableChild,
             IsActive = p.IsActive,
             ValueCount = p.Values.Count(v => v.IsActive),
             Values = p.Values

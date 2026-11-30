@@ -21,6 +21,9 @@ namespace StockApp.Web.Pages.MasterData
 
         private readonly ColumnFilterState fCode = new(ColumnFilterType.Text);
         private readonly ColumnFilterState fName = new(ColumnFilterType.Text);
+        private readonly ColumnFilterState fEditable = new(ColumnFilterType.Bool);
+        private readonly ColumnFilterState fAddable = new(ColumnFilterType.Bool);
+        private readonly ColumnFilterState fEditableChild = new(ColumnFilterType.Bool);
         private readonly ColumnFilterState fActive = new(ColumnFilterType.Bool);
 
         private IEnumerable<(ColumnFilterState State, string Text)> ActiveFilters
@@ -29,6 +32,9 @@ namespace StockApp.Web.Pages.MasterData
             {
                 if (fCode.IsActive) yield return (fCode, fCode.Describe("Kode"));
                 if (fName.IsActive) yield return (fName, fName.Describe("Nama"));
+                if (fEditable.IsActive) yield return (fEditable, fEditable.Describe("Dapat diubah", "Ya", "Tidak"));
+                if (fAddable.IsActive) yield return (fAddable, fAddable.Describe("Dapat ditambah", "Ya", "Tidak"));
+                if (fEditableChild.IsActive) yield return (fEditableChild, fEditableChild.Describe("Nilai dapat diubah", "Ya", "Tidak"));
                 if (fActive.IsActive) yield return (fActive, fActive.Describe("Status", "Aktif", "Nonaktif"));
             }
         }
@@ -40,7 +46,7 @@ namespace StockApp.Web.Pages.MasterData
             var list = new List<FilterCriterion>();
             foreach (var (field, state) in new[]
             {
-                ("code", fCode), ("name", fName), ("isActive", fActive),
+                ("code", fCode), ("name", fName), ("isEditable", fEditable), ("isAddable", fAddable), ("isEditableChild", fEditableChild), ("isActive", fActive),
             })
             {
                 var criterion = state.ToCriterion(field);
@@ -106,12 +112,12 @@ namespace StockApp.Web.Pages.MasterData
 
         private async Task ClearAll()
         {
-            foreach (var f in new[] { fCode, fName, fActive }) f.Clear();
+            foreach (var f in new[] { fCode, fName, fEditable, fAddable, fEditableChild, fActive }) f.Clear();
             await OnFilterChanged();
         }
 
         private void GoToAdd() => Nav.NavigateTo("/master/applicationparameter/add");
-        private void GoToEdit(AppParameterDto p) => Nav.NavigateTo($"/master/applicationparameter/{p.Id}");
+        private void GoToEdit(AppParameterDto p) => Nav.NavigateTo($"/master/applicationparameter/edit/{p.Id}");
 
         private async Task DeleteAsync(AppParameterDto p)
         {

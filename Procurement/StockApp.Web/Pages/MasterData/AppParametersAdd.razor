@@ -1,5 +1,5 @@
 ﻿@page "/master/applicationparameter/add"
-@page "/master/applicationparameter/{Id:int}"
+@page "/master/applicationparameter/edit/{Id:int}"
 @using StockApp.Shared.Dtos
 
 <PageTitle>@(IsEdit ? "Ubah" : "Tambah") Parameter · StockApp</PageTitle>
@@ -20,6 +20,16 @@ else if (notFound)
 }
 else
 {
+    @if (IsEdit && LockNotes.Count > 0)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4">
+            @foreach (var note in LockNotes)
+            {
+                <div>@note</div>
+            }
+        </MudAlert>
+    }
+
     @if (error is not null)
     {
         <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">@error</MudAlert>
@@ -37,19 +47,19 @@ else
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudTextField @bind-Value="model.Name" Label="Nama" MaxLength="150" Required="true"
+                <MudTextField @bind-Value="model.Name" Label="Nama" MaxLength="150" Required="true" Disabled="HeaderLocked"
                               Error="@(nameError is not null)" ErrorText="@nameError"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             @if (IsEdit)
             {
                 <MudItem xs="12" Class="d-flex align-center">
-                    <MudSwitch T="bool" @bind-Value="model.IsActive" Color="Color.Success"
+                    <MudSwitch T="bool" @bind-Value="model.IsActive" Color="Color.Success" Disabled="HeaderLocked"
                                Label="@(model.IsActive ? "Aktif" : "Nonaktif")" />
                 </MudItem>
             }
             <MudItem xs="12">
-                <MudTextField @bind-Value="model.Description" Label="Deskripsi" MaxLength="300" Lines="2"
+                <MudTextField @bind-Value="model.Description" Label="Deskripsi" MaxLength="300" Lines="2" Disabled="HeaderLocked"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
         </MudGrid>
@@ -63,6 +73,7 @@ else
                 <MudSpacer />
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                            StartIcon="@Icons.Material.Filled.Add"
+                           Disabled="@(!CanAdd)"
                            OnClick="@(() => OpenValueDialogAsync(null))">Tambah nilai</MudButton>
             </ToolBarContent>
             <HeaderContent>
@@ -77,8 +88,10 @@ else
                 <MudTd DataLabel="Label">@(string.IsNullOrWhiteSpace(context.Label) ? "-" : context.Label)</MudTd>
                 <MudTd DataLabel="Aksi" Style="text-align: right; white-space: nowrap;">
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Ubah"
+                                   Disabled="@(!CanEditValue(context))"
                                    OnClick="@(() => OpenValueDialogAsync(context))" />
                     <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Hapus"
+                                   Disabled="@(!CanRemoveValue(context))"
                                    OnClick="@(() => RemoveValue(context))" />
                 </MudTd>
             </RowTemplate>
@@ -91,9 +104,12 @@ else
     </MudPaper>
 
     <div class="d-flex justify-end mt-4" style="gap: 8px;">
-        <MudButton OnClick="Back" Disabled="saving">Batal</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
-            @(saving ? "Menyimpan..." : "Simpan")
-        </MudButton>
+        <MudButton OnClick="Back" Disabled="saving">@(ReadOnly ? "Kembali" : "Batal")</MudButton>
+        @if (!ReadOnly)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
+                @(saving ? "Menyimpan..." : "Simpan")
+            </MudButton>
+        }
     </div>
 }

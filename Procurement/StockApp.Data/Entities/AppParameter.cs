@@ -6,6 +6,9 @@
         public string Code { get; set; } = "";
         public string Name { get; set; } = "";
         public string? Description { get; set; }
+        public bool IsEditable { get; set; } = true;   // false: data parameter (header) tidak bisa diubah
+        public bool IsAddable { get; set; } = true;    // false: nilai baru tidak bisa ditambah
+        public bool IsEditableChild { get; set; } = true; // false: nilai yang ada tidak bisa diubah
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
