@@ -1,37 +1,76 @@
-﻿@using MudBlazor
+﻿@namespace StockApp.Web.Dialogs
+@using MudBlazor
 
 <MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(IsEdit ? "Ubah karyawan" : "Tambah karyawan")</MudText>
+    </TitleContent>
+
     <DialogContent>
-        <MudStack Spacing="2">
-            <MudTextField @bind-Value="Model.Nik" Label="NIK" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <MudTextField @bind-Value="Model.Name" Label="Nama lengkap" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <MudTextField @bind-Value="Model.Email" Label="Email" InputType="InputType.Email" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <MudTextField @bind-Value="Model.Position" Label="Jabatan" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
+        }
 
-            <MudSelect T="string" @bind-Value="Model.Warehouse" Label="Gudang" Variant="Variant.Outlined" Margin="Margin.Dense">
-                @foreach (var w in Warehouses)
-                {
-                    <MudSelectItem T="string" Value="@w">@w</MudSelectItem>
-                }
-            </MudSelect>
+        <MudTextField @bind-Value="nik" Label="NIK" MaxLength="30" Required="true"
+                      Disabled="IsEdit"
+                      HelperText="@(IsEdit ? "NIK tidak bisa diubah." : "Dipakai juga sebagai username login.")"
+                      Error="@(nikError is not null)" ErrorText="@nikError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
 
-            <MudSelect T="string" @bind-Value="Model.Role" Label="Role" Variant="Variant.Outlined" Margin="Margin.Dense">
-                @foreach (var r in Roles)
-                {
-                    <MudSelectItem T="string" Value="@r">@r</MudSelectItem>
-                }
-            </MudSelect>
+        <MudTextField @bind-Value="name" Label="Nama" MaxLength="150" Required="true"
+                      Error="@(nameError is not null)" ErrorText="@nameError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
 
-            <MudSwitch T="bool" @bind-Value="Model.IsActive" Label="Aktif" Color="Color.Primary" />
+        <MudTextField @bind-Value="email" Label="Email" MaxLength="150" InputType="InputType.Email"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
 
-            @if (_error is not null)
+        <MudTextField @bind-Value="position" Label="Posisi" MaxLength="100"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudSelect T="int?" @bind-Value="warehouseId" Label="Gudang" Clearable="true"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3">
+            @foreach (var w in warehouses)
             {
-                <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
+                <MudSelectItem T="int?" Value="@((int?)w.Id)">@w.Code - @w.Name</MudSelectItem>
             }
-        </MudStack>
+        </MudSelect>
+
+        <MudTextField @bind-Value="role" Label="Role" MaxLength="50"
+                      HelperText="Sementara teks bebas, mis. Administrator. Nantinya diganti pilihan dari halaman Role."
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        @if (IsEdit)
+        {
+            <MudSwitch T="bool" @bind-Value="isActive" Color="Color.Success"
+                       Label="@(isActive ? "Aktif" : "Nonaktif")" />
+        }
+
+        @if (CanCreateAccount)
+        {
+            <MudDivider Class="my-3" />
+            <MudSwitch T="bool" @bind-Value="createAccount" Color="Color.Primary" Label="Buat akun login" />
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Username = NIK. Password awal diambil dari parameter PASS (halaman Parameter Aplikasi).
+            </MudText>
+        }
+        else if (IsEdit)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Akun login sudah ada (username: @(Model!.UserName)).
+            </MudText>
+        }
     </DialogContent>
+
     <DialogActions>
-        <MudButton OnClick="Cancel">Batal</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Simpan</MudButton>
+        <MudButton OnClick="Cancel" Disabled="saving">Batal</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
+            @(saving ? "Menyimpan..." : "Simpan")
+        </MudButton>
     </DialogActions>
 </MudDialog>

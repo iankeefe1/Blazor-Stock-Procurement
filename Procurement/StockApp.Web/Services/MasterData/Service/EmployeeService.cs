@@ -1,27 +1,55 @@
-﻿using System.Net.Http.Json;
+﻿using System.Net;
+using System.Net.Http.Json;
 using StockApp.Shared.Dtos;
+using StockApp.Shared.Dtos.Query;
+using StockApp.Web.Services.MasterData.Interface;
 
 namespace StockApp.Web.Services.MasterData.Service
 {
     public class EmployeeService(HttpClient http) : IEmployeeService
     {
-        public async Task<List<EmployeeDto>> GetAllAsync() =>
-            await http.GetFromJsonAsync<List<EmployeeDto>>("api/employees") ?? new();
+        private const string Url = "api/employees";
 
-        public async Task<string?> SaveAsync(EmployeeDto employee)
+        public async Task<PagedResult<EmployeeDto>> SearchAsync(PagedRequest request, CancellationToken ct = default)
         {
-            try
-            {
-                var response = employee.Id == 0
-                    ? await http.PostAsJsonAsync("api/employees", employee)
-                    : await http.PutAsJsonAsync($"api/employees/{employee.Id}", employee);
+            var response = await http.PostAsJsonAsync($"{Url}/search", request, ct);
+            await EnsureSuccessAsync(response);
+            return await response.Content.ReadFromJsonAsync<PagedResult<EmployeeDto>>(ct) ?? new();
+        }
 
-                return response.IsSuccessStatusCode ? null : await ApiError.ReadAsync(response);
-            }
-            catch (HttpRequestException)
-            {
-                return "Tidak dapat terhubung ke server.";
-            }
+        public async Task<EmployeeDto?> GetByIdAsync(int id)
+        {
+            var response = await http.GetAsync($"{Url}/{id}");
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
+
+            await EnsureSuccessAsync(response);
+            return await response.Content.ReadFromJsonAsync<EmployeeDto>();
+        }
+
+        public async Task<EmployeeDto> CreateAsync(EmployeeDto dto)
+        {
+            var response = await http.PostAsJsonAsync(Url, dto);
+            await EnsureSuccessAsync(response);
+            return await response.Content.ReadFromJsonAsync<EmployeeDto>() ?? dto;
+        }
+
+        public async Task UpdateAsync(int id, EmployeeDto dto)
+        {
+            var response = await http.PutAsJsonAsync($"{Url}/{id}", dto);
+            await EnsureSuccessAsync(response);
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            var response = await http.DeleteAsync($"{Url}/{id}");
+            await EnsureSuccessAsync(response);
+        }
+
+        // Kesalahan dari API (mis. 409 NIK sudah dipakai) dilempar sebagai pesan yang siap ditampilkan.
+        private static async Task EnsureSuccessAsync(HttpResponseMessage response)
+        {
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException(await ApiError.ReadAsync(response));
         }
     }
 }

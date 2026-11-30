@@ -6,7 +6,10 @@
         public string Name { get; set; } = "";
         public string Email { get; set; } = "";
         public string Position { get; set; } = "";
-        public string Warehouse { get; set; } = "";   // sementara teks; nanti jadi relasi ke tabel Warehouses
-        public string Role { get; set; } = "";        // sementara teks; nanti mengikuti role akun Identity
+
+        public int? WarehouseId { get; set; }
+        public Warehouse? Warehouse { get; set; }
+
+        public string Role { get; set; } = "";        // sementara teks; nanti jadi relasi ke tabel Role
     }
 }
