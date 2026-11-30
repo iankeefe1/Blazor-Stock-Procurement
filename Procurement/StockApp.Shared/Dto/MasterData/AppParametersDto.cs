@@ -17,6 +17,18 @@ namespace StockApp.Shared.Dtos
         [StringLength(300)]
         public string? Description { get; set; }
 
+        /// <summary>false = data parameter (header) tidak bisa diubah.</summary>
+        public bool IsEditable { get; set; } = true;
+
+        /// <summary>false = nilai (detail) baru tidak bisa ditambahkan.</summary>
+        public bool IsAddable { get; set; } = true;
+
+        /// <summary>false = nilai (detail) yang sudah ada tidak bisa diubah.</summary>
+        public bool IsEditableChild { get; set; } = true;
+
+        /// <summary>Hapus (nonaktifkan parameter / hapus nilai) hanya boleh bila ketiga flag di atas true.</summary>
+        public bool CanDelete => IsEditable && IsAddable && IsEditableChild;
+
         public bool IsActive { get; set; } = true;
 
         /// <summary>Jumlah nilai aktif (dipakai di daftar).</summary>
