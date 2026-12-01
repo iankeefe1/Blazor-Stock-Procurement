@@ -34,21 +34,8 @@ namespace StockApp.Api.Data
                 if (result.Succeeded)
                     await users.AddToRoleAsync(admin, "Administrator");
             }
-
-            await SeedEmployeesAsync(sp.GetRequiredService<AppDbContext>());
         }
 
-        private static async Task SeedEmployeesAsync(AppDbContext db)
-        {
-            if (await db.Employees.AnyAsync()) return;   // hanya saat tabel masih kosong
-
-            db.Employees.AddRange(
-                new Employee { Nik = "EMP-001", Name = "Ian Keefe", Email = "ian@perusahaan.co.id", Position = "IT Manager", Warehouse = "Gudang Utama", Role = "Administrator" },
-                new Employee { Nik = "EMP-002", Name = "Budi Santoso", Email = "budi@perusahaan.co.id", Position = "Staf Gudang", Warehouse = "Gudang Utama", Role = "Staf Gudang" },
-                new Employee { Nik = "EMP-003", Name = "Sari Wulandari", Email = "sari@perusahaan.co.id", Position = "Staf Pembelian", Warehouse = "Gudang B", Role = "Pembelian" },
-                new Employee { Nik = "EMP-004", Name = "Andi Pratama", Email = "andi@perusahaan.co.id", Position = "Kepala Gudang", Warehouse = "Gudang B", Role = "Admin Gudang" });
-
-            await db.SaveChangesAsync();
-        }
+        
     }
 }
