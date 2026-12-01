@@ -13,7 +13,7 @@ namespace StockApp.Web.Services
             P("master/applicationparameter", "Parameter Aplikasi", "Atur nilai parameter aplikasi (settingan aplikasi).", "settings"),
             P("master/supplier", "Master Supplier", "Kelola data pemasok: kontak, alamat, dan status aktif.", "truck"),
             P("master/gudang", "Master Gudang", "Kelola lokasi penyimpanan barang.", "warehouse"),
-            P("master/kategori", "Kategori & Satuan", "Kelola kategori barang dan satuan ukur.", "category"),
+            P("master/productcategory", "Kategori & Satuan", "Kelola kategori barang dan satuan ukur.", "category"),
             P("transaksi/po", "Purchase Order", "Buat dan pantau pesanan pembelian ke supplier beserta statusnya.", "po"),
             P("transaksi/penerimaan", "Penerimaan Barang", "Catat barang masuk berdasarkan PO; stok bertambah otomatis.", "inbox"),
             P("transaksi/pengeluaran", "Pengeluaran Barang", "Catat barang keluar; sistem menolak jumlah yang melebihi stok.", "outbox"),

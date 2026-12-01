@@ -44,23 +44,23 @@
             </MudText>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="@(() => OpenDialogAsync(null))">Tambah gudang</MudButton>
+                       OnClick="@(() => OpenDialogAsync(null))">Add Warehouse</MudButton>
         </ToolBarContent>
         <HeaderContent>
-            <MudTh><ColumnFilter Title="Kode" State="fCode" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Nama gudang" State="fName" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Alamat" State="fAddress" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Status" State="fActive" TrueLabel="Aktif" FalseLabel="Nonaktif" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Code" State="fCode" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Name" State="fName" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Address" State="fAddress" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Status" State="fActive" TrueLabel="Active" FalseLabel="Inactive" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh Style="width: 110px; text-align: right;">Aksi</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Kode">@context.Code</MudTd>
-            <MudTd DataLabel="Nama gudang">@context.Name</MudTd>
-            <MudTd DataLabel="Alamat">@(string.IsNullOrWhiteSpace(context.Address) ? "-" : context.Address)</MudTd>
+            <MudTd DataLabel="Code">@context.Code</MudTd>
+            <MudTd DataLabel="Name">@context.Name</MudTd>
+            <MudTd DataLabel="Address">@(string.IsNullOrWhiteSpace(context.Address) ? "-" : context.Address)</MudTd>
             <MudTd DataLabel="Status">
                 <MudChip T="string" Size="Size.Small"
                          Color="@(context.IsActive ? Color.Success : Color.Default)">
-                    @(context.IsActive ? "Aktif" : "Nonaktif")
+                    @(context.IsActive ? "Active" : "Inactive")
                 </MudChip>
             </MudTd>
             <MudTd DataLabel="Aksi" Style="text-align: right; white-space: nowrap;">

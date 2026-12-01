@@ -3,7 +3,7 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">@(IsEdit ? "Ubah gudang" : "Tambah gudang")</MudText>
+        <MudText Typo="Typo.h6">@(IsEdit ? "Edit Warehouse" : "Add Warehouse")</MudText>
     </TitleContent>
 
     <DialogContent>
@@ -13,7 +13,7 @@
         }
 
         <MudTextField @bind-Value="code"
-                      Label="Kode"
+                      Label="Code"
                       MaxLength="20"
                       Required="true"
                       Error="@(codeError is not null)"
@@ -24,7 +24,7 @@
                       OnKeyDown="OnKeyDown" />
 
         <MudTextField @bind-Value="name"
-                      Label="Nama gudang"
+                      Label="Name"
                       MaxLength="100"
                       Required="true"
                       Error="@(nameError is not null)"
@@ -35,7 +35,7 @@
                       OnKeyDown="OnKeyDown" />
 
         <MudTextField @bind-Value="address"
-                      Label="Alamat"
+                      Label="Address"
                       MaxLength="300"
                       Lines="3"
                       Variant="Variant.Outlined"
@@ -46,14 +46,14 @@
         {
             <MudSwitch @bind-Value="isActive"
                        Color="Color.Success"
-                       Label="@(isActive ? "Aktif" : "Nonaktif")" />
+                       Label="@(isActive ? "Active" : "Inactive")" />
         }
     </DialogContent>
 
     <DialogActions>
-        <MudButton OnClick="Cancel" Disabled="saving">Batal</MudButton>
+        <MudButton OnClick="Cancel" Disabled="saving">Cancel</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
-            @(saving ? "Menyimpan..." : "Simpan")
+            @(saving ? "Saving..." : "Save")
         </MudButton>
     </DialogActions>
 </MudDialog>

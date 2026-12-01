@@ -124,12 +124,12 @@ namespace StockApp.Web.Pages.MasterData
             var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
 
             var dialog = await DialogService.ShowAsync<WarehouseDialog>(
-                model is null ? "Tambah gudang" : "Ubah gudang", parameters, options);
+                model is null ? "Add Warehouse" : "Edit Warehouse", parameters, options);
             var result = await dialog.Result;
 
             if (result is { Canceled: false })
             {
-                Snackbar.Add(model is null ? "Gudang ditambahkan." : "Perubahan disimpan.", Severity.Success);
+                Snackbar.Add(model is null ? "Warehouse added." : "Change saved.", Severity.Success);
                 await table.ReloadServerData();        // tetap di halaman dan filter yang sama
             }
         }

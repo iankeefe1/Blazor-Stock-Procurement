@@ -2,7 +2,7 @@
 @page "/master/applicationparameter/edit/{Id:int}"
 @using StockApp.Shared.Dtos
 
-<PageTitle>@(IsEdit ? "Ubah" : "Tambah") Parameter · StockApp</PageTitle>
+<PageTitle>@(IsEdit ? "Edit" : "Add") Parameter · StockApp</PageTitle>
 
 <PageHeader PageKey="@(IsEdit ? "master/applicationparameter/edit" : "master/applicationparameter/add")" />
 
@@ -14,8 +14,8 @@
 else if (notFound)
 {
     <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4">
-        Parameter tidak ditemukan.
-        <MudButton Variant="Variant.Text" Size="Size.Small" Class="ml-2" OnClick="Back">Kembali ke daftar</MudButton>
+        Application Parameter was not found.
+        <MudButton Variant="Variant.Text" Size="Size.Small" Class="ml-2" OnClick="Back">Back to List</MudButton>
     </MudAlert>
 }
 else
@@ -40,14 +40,14 @@ else
         <MudText Typo="Typo.h6" Class="mb-3">Data parameter</MudText>
         <MudGrid Spacing="3">
             <MudItem xs="12" md="6">
-                <MudTextField @bind-Value="model.Code" Label="Kode" MaxLength="10" Required="true"
+                <MudTextField @bind-Value="model.Code" Label="Code" MaxLength="10" Required="true"
                               Disabled="IsEdit"
-                              HelperText="@(IsEdit ? "Kode tidak bisa diubah." : "Singkat, huruf dan angka, maksimal 10. Contoh: PASS. Kode nilai dibuat otomatis (PASS0001, PASS0002, ...).")"
+                              HelperText="@(IsEdit ? "Code can't be changed'." : "Short, letters and numbers, maximum 10 characters. Example: PASS. Value codes are generated automatically (PASS0001, PASS0002, ...).")"
                               Error="@(codeError is not null)" ErrorText="@codeError"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" md="6">
-                <MudTextField @bind-Value="model.Name" Label="Nama" MaxLength="150" Required="true" Disabled="HeaderLocked"
+                <MudTextField @bind-Value="model.Name" Label="Name" MaxLength="150" Required="true" Disabled="HeaderLocked"
                               Error="@(nameError is not null)" ErrorText="@nameError"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
@@ -55,11 +55,11 @@ else
             {
                 <MudItem xs="12" Class="d-flex align-center">
                     <MudSwitch T="bool" @bind-Value="model.IsActive" Color="Color.Success" Disabled="HeaderLocked"
-                               Label="@(model.IsActive ? "Aktif" : "Nonaktif")" />
+                               Label="@(model.IsActive ? "Active" : "Inactive")" />
                 </MudItem>
             }
             <MudItem xs="12">
-                <MudTextField @bind-Value="model.Description" Label="Deskripsi" MaxLength="300" Lines="2" Disabled="HeaderLocked"
+                <MudTextField @bind-Value="model.Description" Label="Description" MaxLength="300" Lines="2" Disabled="HeaderLocked"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
         </MudGrid>
@@ -69,46 +69,46 @@ else
     <MudPaper Outlined="true" Elevation="0" Class="pa-2 mt-4">
         <MudTable T="AppParameterValueDto" Items="values" Dense="true" Hover="true" Elevation="0">
             <ToolBarContent>
-                <MudText Typo="Typo.h6">Nilai parameter</MudText>
+                <MudText Typo="Typo.h6">App Parameter Values</MudText>
                 <MudSpacer />
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                            StartIcon="@Icons.Material.Filled.Add"
                            Disabled="@(!CanAdd)"
-                           OnClick="@(() => OpenValueDialogAsync(null))">Tambah nilai</MudButton>
+                           OnClick="@(() => OpenValueDialogAsync(null))">Add Value</MudButton>
             </ToolBarContent>
             <HeaderContent>
-                <MudTh>Kode</MudTh>
-                <MudTh>Nilai</MudTh>
+                <MudTh>Code</MudTh>
+                <MudTh>Value</MudTh>
                 <MudTh>Label</MudTh>
-                <MudTh Style="width: 110px; text-align: right;">Aksi</MudTh>
+                <MudTh Style="width: 110px; text-align: right;">Actions</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="Kode">@(string.IsNullOrEmpty(context.Code) ? "(otomatis)" : context.Code)</MudTd>
-                <MudTd DataLabel="Nilai">@context.Value</MudTd>
+                <MudTd DataLabel="Code">@(string.IsNullOrEmpty(context.Code) ? "(otomatis)" : context.Code)</MudTd>
+                <MudTd DataLabel="Value">@context.Value</MudTd>
                 <MudTd DataLabel="Label">@(string.IsNullOrWhiteSpace(context.Label) ? "-" : context.Label)</MudTd>
-                <MudTd DataLabel="Aksi" Style="text-align: right; white-space: nowrap;">
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Ubah"
+                <MudTd DataLabel="Actions" Style="text-align: right; white-space: nowrap;">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
                                    Disabled="@(!CanEditValue(context))"
                                    OnClick="@(() => OpenValueDialogAsync(context))" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Hapus"
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="Delete"
                                    Disabled="@(!CanRemoveValue(context))"
                                    OnClick="@(() => RemoveValue(context))" />
                 </MudTd>
             </RowTemplate>
             <NoRecordsContent>
                 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">
-                    Belum ada nilai. Klik "Tambah nilai".
+                    There are no records to display.
                 </MudText>
             </NoRecordsContent>
         </MudTable>
     </MudPaper>
 
     <div class="d-flex justify-end mt-4" style="gap: 8px;">
-        <MudButton OnClick="Back" Disabled="saving">@(ReadOnly ? "Kembali" : "Batal")</MudButton>
+        <MudButton OnClick="Back" Disabled="saving">@(ReadOnly ? "Back" : "Cancel")</MudButton>
         @if (!ReadOnly)
         {
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
-                @(saving ? "Menyimpan..." : "Simpan")
+                @(saving ? "Saving..." : "Save")
             </MudButton>
         }
     </div>

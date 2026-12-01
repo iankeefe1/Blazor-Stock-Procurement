@@ -13,6 +13,10 @@ namespace StockApp.Data
         public DbSet<AppParameter> AppParameters => Set<AppParameter>();
         public DbSet<AppParameterValue> AppParameterValues => Set<AppParameterValue>();
 
+        public DbSet<Supplier> Suppliers => Set<Supplier>();
+
+        public DbSet<Category> Categories => Set<Category>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -43,7 +47,7 @@ namespace StockApp.Data
                 e.Property(x => x.Name).HasMaxLength(150);
                 e.Property(x => x.Email).HasMaxLength(150);
                 e.Property(x => x.Position).HasMaxLength(100);
-                e.Property(x => x.Warehouse).HasMaxLength(100);
+                e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
                 e.Property(x => x.Role).HasMaxLength(50);
                 e.HasIndex(x => x.Nik).IsUnique();
             });
