@@ -44,25 +44,25 @@
             </MudText>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="@(() => OpenDialogAsync(null))">Tambah karyawan</MudButton>
+                       OnClick="@(() => OpenDialogAsync(null))">Add Employee</MudButton>
         </ToolBarContent>
         <HeaderContent>
-            <MudTh><ColumnFilter Title="NIK" State="fNik" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Nama" State="fName" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Posisi" State="fPosition" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Gudang" State="fWarehouse" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Code" State="fNik" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Name" State="fName" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Position" State="fPosition" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Warehouse" State="fWarehouse" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh><ColumnFilter Title="Role" State="fRole" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh>Akun login</MudTh>
-            <MudTh><ColumnFilter Title="Status" State="fActive" TrueLabel="Aktif" FalseLabel="Nonaktif" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh>Login Account</MudTh>
+            <MudTh><ColumnFilter Title="Status" State="fActive" TrueLabel="Active" FalseLabel="Inactive" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh Style="width: 110px; text-align: right;">Aksi</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="NIK">@context.Nik</MudTd>
-            <MudTd DataLabel="Nama">@context.Name</MudTd>
-            <MudTd DataLabel="Posisi">@(string.IsNullOrWhiteSpace(context.Position) ? "-" : context.Position)</MudTd>
-            <MudTd DataLabel="Gudang">@(context.WarehouseName ?? "-")</MudTd>
+            <MudTd DataLabel="Code">@context.Nik</MudTd>
+            <MudTd DataLabel="Name">@context.Name</MudTd>
+            <MudTd DataLabel="Position">@(string.IsNullOrWhiteSpace(context.Position) ? "-" : context.Position)</MudTd>
+            <MudTd DataLabel="Warehouse">@(context.WarehouseName ?? "-")</MudTd>
             <MudTd DataLabel="Role">@(string.IsNullOrWhiteSpace(context.Role) ? "-" : context.Role)</MudTd>
-            <MudTd DataLabel="Akun login">
+            <MudTd DataLabel="Login Account">
                 @if (context.HasAccount)
                 {
                     <MudTooltip Text="@($"Username: {context.UserName}")">

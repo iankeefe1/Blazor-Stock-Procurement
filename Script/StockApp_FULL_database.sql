@@ -6,8 +6,8 @@
      2. Tabel master, transaksi, stok, log (rancangan database)
      3. Employees, LoginLogs, UserAuth (login buatan sendiri, tanpa ASP.NET Identity)
      4. AppParameters + AppParameterValues (kode singkat, IsEditable, IsAddable)
-     5. Data awal: 3 gudang, 4 karyawan, akun admin, 9 parameter
-     6. Generator kode: usp_GenerateController, usp_GenerateService, usp_GenerateServiceInterface
+     5. Data awal: 3 gudang, 4 karyawan, akun admin, 10 parameter
+     6. Generator kode: usp_GenerateEntity, usp_GenerateDto, usp_GenerateController, usp_GenerateService, usp_GenerateServiceInterface
 
    Login pertama:  username  admin   password  Admin123!   (ganti setelah masuk)
 
@@ -581,7 +581,8 @@ INSERT INTO dbo.AppParameters (Code, Name, Description) VALUES
  (N'STOKMINUS',          N'Izinkan stok minus',       N'Kalau false, pengeluaran barang ditolak bila stok tidak cukup.'),
  (N'LOGINRET',    N'Masa simpan login log',        N'Dalam bulan.'),
  (N'ERRORRET',    N'Masa simpan error log',        N'Dalam bulan.'),
- (N'ROLE',                N'Daftar role',     N'Role bawaan sistem. Dipakai kode untuk otorisasi, tidak boleh diubah dari halaman.');
+ (N'ROLE',                N'Daftar role',     N'Role bawaan sistem. Dipakai kode untuk otorisasi, tidak boleh diubah dari halaman.'),
+ (N'UNIT',                N'Units of measure', N'Unit choices for items, e.g. PCS or KG. Value is the unit code, label is the display name.');
 GO
 
 INSERT INTO dbo.AppParameterValues (Code, ParameterId, [Value], Label, SortOrder)
@@ -605,7 +606,18 @@ FROM (VALUES
  (N'ROLE',                N'Admin Gudang',     NULL,                 2),
  (N'ROLE',                N'Staf Gudang',      NULL,                 3),
  (N'ROLE',                N'Pembelian',        NULL,                 4),
- (N'ROLE',                N'Owner',            NULL,                 5)
+ (N'ROLE',                N'Owner',            NULL,                 5),
+ (N'UNIT',                N'PCS', N'Pieces', 1),
+ (N'UNIT',                N'BOX', N'Box', 2),
+ (N'UNIT',                N'PACK', N'Pack', 3),
+ (N'UNIT',                N'SET', N'Set', 4),
+ (N'UNIT',                N'UNIT', N'Unit', 5),
+ (N'UNIT',                N'ROLL', N'Roll', 6),
+ (N'UNIT',                N'CARTON', N'Carton', 7),
+ (N'UNIT',                N'KG', N'Kilogram', 8),
+ (N'UNIT',                N'GRAM', N'Gram', 9),
+ (N'UNIT',                N'LITER', N'Liter', 10),
+ (N'UNIT',                N'METER', N'Meter', 11)
 ) AS v (Code, [Value], Label, SortOrder)
 JOIN dbo.AppParameters p ON p.Code = v.Code;
 GO
@@ -644,8 +656,271 @@ WHERE e.Nik = N'EMP-001';
 GO
 
 /* ============================================================================
-   13. GENERATOR KODE (dipanggil manual, mis. EXEC dbo.usp_GenerateController 'Warehouses')
+   13. CODE GENERATORS (run manually, e.g. EXEC dbo.usp_GenerateController 'Warehouses')
+       usp_GenerateEntity            -> StockApp.Data/Entities/<Entity>.cs
+       usp_GenerateDto               -> StockApp.Shared/Dtos/<Entity>Dto.cs
+       usp_GenerateController        -> StockApp.Api/Controllers/<Table>Controller.cs
+       usp_GenerateServiceInterface  -> StockApp.Web/Services/MasterData/Interface/I<Entity>Service.cs
+       usp_GenerateService           -> StockApp.Web/Services/MasterData/Service/<Entity>Service.cs
+       Endpoints: POST search, GET get-all, GET get-by-id/{id}, POST create, PUT update/{id}, DELETE delete/{id}
    ============================================================================ */
+
+CREATE OR ALTER PROCEDURE dbo.usp_GenerateEntity
+    @TableName  SYSNAME,
+    @EntityName SYSNAME = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    /* ---------- 1. find the table (exact name, or + s / es / ies) ---------- */
+    DECLARE @table SYSNAME;
+
+    SELECT TOP (1) @table = t.name
+    FROM (VALUES (@TableName),
+                 (CONCAT(@TableName, N's')),
+                 (CONCAT(@TableName, N'es')),
+                 (CASE WHEN @TableName LIKE N'%y' THEN CONCAT(LEFT(@TableName, LEN(@TableName) - 1), N'ies') END)
+         ) AS c (n)
+    JOIN sys.tables t ON t.name = c.n AND t.schema_id = SCHEMA_ID(N'dbo')
+    ORDER BY CASE WHEN t.name = @TableName THEN 0 ELSE 1 END;
+
+    IF @table IS NULL
+        THROW 50001, N'Table not found in schema dbo. Check the table name.', 1;
+
+    DECLARE @oid INT = OBJECT_ID(N'dbo.' + QUOTENAME(@table));
+
+    /* ---------- 2. entity name (singular) ---------- */
+    IF NULLIF(@EntityName, N'') IS NULL
+        SET @EntityName = CASE
+            WHEN @table LIKE N'%ies'                            THEN LEFT(@table, LEN(@table) - 3) + N'y'
+            WHEN @table LIKE N'%sses'                           THEN LEFT(@table, LEN(@table) - 2)
+            WHEN @table LIKE N'%s' AND @table NOT LIKE N'%ss'   THEN LEFT(@table, LEN(@table) - 1)
+            ELSE @table END;
+
+    /* ---------- 3. columns ---------- */
+    DECLARE @cols TABLE (
+        ColumnId   INT,
+        Name       SYSNAME,
+        Cs         NVARCHAR(30),
+        CsBase     NVARCHAR(30),
+        IsNullable BIT,
+        IsBase     BIT);
+
+    INSERT INTO @cols (ColumnId, Name, Cs, CsBase, IsNullable, IsBase)
+    SELECT c.column_id, c.name,
+           x.CsBase + CASE WHEN c.is_nullable = 1 AND x.CsBase <> N'object' THEN N'?' ELSE N'' END,
+           x.CsBase, c.is_nullable,
+           CASE WHEN c.name IN (N'Id', N'IsActive', N'CreatedAt', N'UpdatedAt', N'RowVersion') THEN 1 ELSE 0 END
+    FROM sys.columns c
+    JOIN sys.types t ON t.user_type_id = c.user_type_id
+    CROSS APPLY (SELECT
+        CASE t.name
+            WHEN N'int' THEN N'int'        WHEN N'bigint' THEN N'long'    WHEN N'smallint' THEN N'short'
+            WHEN N'tinyint' THEN N'byte'   WHEN N'bit' THEN N'bool'
+            WHEN N'decimal' THEN N'decimal' WHEN N'numeric' THEN N'decimal'
+            WHEN N'money' THEN N'decimal'   WHEN N'smallmoney' THEN N'decimal'
+            WHEN N'float' THEN N'double'    WHEN N'real' THEN N'float'
+            WHEN N'date' THEN N'DateTime'   WHEN N'datetime' THEN N'DateTime'
+            WHEN N'datetime2' THEN N'DateTime' WHEN N'smalldatetime' THEN N'DateTime'
+            WHEN N'uniqueidentifier' THEN N'Guid'
+            WHEN N'nvarchar' THEN N'string' WHEN N'varchar' THEN N'string'
+            WHEN N'nchar' THEN N'string'    WHEN N'char' THEN N'string'
+            WHEN N'ntext' THEN N'string'    WHEN N'text' THEN N'string'
+            WHEN N'varbinary' THEN N'byte[]'  WHEN N'binary' THEN N'byte[]'  WHEN N'timestamp' THEN N'byte[]'
+            ELSE N'object' END AS CsBase) x
+    WHERE c.object_id = @oid;
+
+    -- A table that has all five audit columns inherits AuditableEntity (Id, IsActive, CreatedAt, UpdatedAt, RowVersion).
+    DECLARE @useBase BIT = CASE WHEN (SELECT COUNT(*) FROM @cols WHERE IsBase = 1) = 5 THEN 1 ELSE 0 END;
+
+    /* ---------- 4. properties ---------- */
+    DECLARE @sep8 NVARCHAR(20) = NCHAR(10) + REPLICATE(N' ', 8);
+    DECLARE @props NVARCHAR(MAX), @navProps NVARCHAR(MAX);
+
+    SELECT @props = STRING_AGG(CAST(CONCAT(
+            N'public ', Cs, N' ', Name, N' { get; set; }',
+            CASE WHEN Cs = N'string'  THEN N' = "";'
+                 WHEN Cs = N'byte[]'  THEN N' = [];'
+                 WHEN Name = N'IsActive' AND Cs = N'bool' THEN N' = true;' END
+        ) AS NVARCHAR(MAX)), @sep8) WITHIN GROUP (ORDER BY ColumnId)
+    FROM @cols WHERE @useBase = 0 OR IsBase = 0;
+
+    -- Navigation property for every single-column foreign key (WarehouseId -> Warehouse).
+    SELECT @navProps = STRING_AGG(CAST(CONCAT(
+            N'public ', re.RefEntity, CASE WHEN c.IsNullable = 1 THEN N'?' ELSE N'' END, N' ', nv.NavName, N' { get; set; }',
+            CASE WHEN c.IsNullable = 0 THEN N' = null!;' END
+        ) AS NVARCHAR(MAX)), @sep8) WITHIN GROUP (ORDER BY c.ColumnId)
+    FROM sys.foreign_key_columns fkc
+    JOIN sys.tables rt ON rt.object_id = fkc.referenced_object_id
+    JOIN @cols c ON c.ColumnId = fkc.parent_column_id
+    CROSS APPLY (SELECT CASE
+            WHEN rt.name LIKE N'%ies'                          THEN LEFT(rt.name, LEN(rt.name) - 3) + N'y'
+            WHEN rt.name LIKE N'%sses'                         THEN LEFT(rt.name, LEN(rt.name) - 2)
+            WHEN rt.name LIKE N'%s' AND rt.name NOT LIKE N'%ss' THEN LEFT(rt.name, LEN(rt.name) - 1)
+            ELSE rt.name END AS RefEntity) re
+    CROSS APPLY (SELECT CASE WHEN c.Name LIKE N'%Id' AND LEN(c.Name) > 2
+                             THEN LEFT(c.Name, LEN(c.Name) - 2) ELSE re.RefEntity END AS NavName) nv
+    WHERE fkc.parent_object_id = @oid
+      AND (SELECT COUNT(*) FROM sys.foreign_key_columns x WHERE x.constraint_object_id = fkc.constraint_object_id) = 1;
+
+    DECLARE @body NVARCHAR(MAX) = COALESCE(@props, N'')
+        + CASE WHEN @navProps IS NULL THEN N'' ELSE NCHAR(10) + @sep8 + @navProps END;
+
+    DECLARE @code NVARCHAR(MAX) = N'// ===== StockApp.Data/Entities/' + @EntityName + N'.cs =====
+namespace StockApp.Data.Entities
+{
+    public class ' + @EntityName + CASE WHEN @useBase = 1 THEN N' : AuditableEntity' ELSE N'' END + N'
+    {
+        ' + @body + N'
+    }
+}
+
+// ===== StockApp.Data/AppDbContext.cs =====
+// DbSet<' + @EntityName + N'> ' + @table + N' => Set<' + @EntityName + N'>();
+// Add table mapping and relations in OnModelCreating (max lengths, unique indexes, HasOne/WithMany).';
+
+    SET @code = REPLACE(@code, NCHAR(13), N'');
+
+    /* ---------- output one row per line ---------- */
+    DECLARE @out TABLE (Seq INT IDENTITY(1, 1), Line NVARCHAR(MAX));
+    DECLARE @len INT = LEN(@code + N'x') - 1, @pos INT = 1, @next INT;
+
+    WHILE @pos <= @len
+    BEGIN
+        SET @next = CHARINDEX(NCHAR(10), @code, @pos);
+        IF @next = 0 SET @next = @len + 1;
+        INSERT INTO @out (Line) VALUES (SUBSTRING(@code, @pos, @next - @pos));
+        SET @pos = @next + 1;
+    END
+
+    SELECT Line FROM @out ORDER BY Seq;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_GenerateDto
+    @TableName  SYSNAME,
+    @EntityName SYSNAME = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    /* ---------- 1. find the table (exact name, or + s / es / ies) ---------- */
+    DECLARE @table SYSNAME;
+
+    SELECT TOP (1) @table = t.name
+    FROM (VALUES (@TableName),
+                 (CONCAT(@TableName, N's')),
+                 (CONCAT(@TableName, N'es')),
+                 (CASE WHEN @TableName LIKE N'%y' THEN CONCAT(LEFT(@TableName, LEN(@TableName) - 1), N'ies') END)
+         ) AS c (n)
+    JOIN sys.tables t ON t.name = c.n AND t.schema_id = SCHEMA_ID(N'dbo')
+    ORDER BY CASE WHEN t.name = @TableName THEN 0 ELSE 1 END;
+
+    IF @table IS NULL
+        THROW 50001, N'Table not found in schema dbo. Check the table name.', 1;
+
+    DECLARE @oid INT = OBJECT_ID(N'dbo.' + QUOTENAME(@table));
+
+    /* ---------- 2. entity name (singular) ---------- */
+    IF NULLIF(@EntityName, N'') IS NULL
+        SET @EntityName = CASE
+            WHEN @table LIKE N'%ies'                            THEN LEFT(@table, LEN(@table) - 3) + N'y'
+            WHEN @table LIKE N'%sses'                           THEN LEFT(@table, LEN(@table) - 2)
+            WHEN @table LIKE N'%s' AND @table NOT LIKE N'%ss'   THEN LEFT(@table, LEN(@table) - 1)
+            ELSE @table END;
+
+    /* ---------- 3. columns ---------- */
+    DECLARE @cols TABLE (
+        ColumnId   INT,
+        Name       SYSNAME,
+        Cs         NVARCHAR(30),
+        Kind       NVARCHAR(10),
+        IsNullable BIT,
+        IsPk       BIT,
+        HasDefault BIT,
+        MaxChars   INT,
+        IsDto      BIT);
+
+    INSERT INTO @cols (ColumnId, Name, Cs, Kind, IsNullable, IsPk, HasDefault, MaxChars, IsDto)
+    SELECT c.column_id, c.name,
+           x.CsBase + CASE WHEN c.is_nullable = 1 AND x.CsBase <> N'object' THEN N'?' ELSE N'' END,
+           x.Kind, c.is_nullable,
+           CASE WHEN pk.column_id IS NOT NULL THEN 1 ELSE 0 END,
+           CASE WHEN c.default_object_id <> 0 THEN 1 ELSE 0 END,
+           CASE WHEN x.Kind <> N'string' OR c.max_length = -1 THEN NULL
+                WHEN t.name IN (N'nvarchar', N'nchar') THEN c.max_length / 2
+                ELSE c.max_length END,
+           CASE WHEN c.is_computed = 1 OR x.CsBase = N'object'
+                  OR c.name IN (N'CreatedAt', N'UpdatedAt', N'CreatedBy', N'UpdatedBy', N'RowVersion') THEN 0 ELSE 1 END
+    FROM sys.columns c
+    JOIN sys.types t ON t.user_type_id = c.user_type_id
+    CROSS APPLY (SELECT
+        CASE t.name
+            WHEN N'int' THEN N'int'        WHEN N'bigint' THEN N'long'    WHEN N'smallint' THEN N'short'
+            WHEN N'tinyint' THEN N'byte'   WHEN N'bit' THEN N'bool'
+            WHEN N'decimal' THEN N'decimal' WHEN N'numeric' THEN N'decimal'
+            WHEN N'money' THEN N'decimal'   WHEN N'smallmoney' THEN N'decimal'
+            WHEN N'float' THEN N'double'    WHEN N'real' THEN N'float'
+            WHEN N'date' THEN N'DateTime'   WHEN N'datetime' THEN N'DateTime'
+            WHEN N'datetime2' THEN N'DateTime' WHEN N'smalldatetime' THEN N'DateTime'
+            WHEN N'uniqueidentifier' THEN N'Guid'
+            WHEN N'nvarchar' THEN N'string' WHEN N'varchar' THEN N'string'
+            WHEN N'nchar' THEN N'string'    WHEN N'char' THEN N'string'
+            WHEN N'ntext' THEN N'string'    WHEN N'text' THEN N'string'
+            ELSE N'object' END AS CsBase,
+        CASE
+            WHEN t.name IN (N'nvarchar', N'varchar', N'nchar', N'char', N'ntext', N'text') THEN N'string'
+            WHEN t.name = N'bit' THEN N'bool'
+            ELSE N'other' END AS Kind) x
+    LEFT JOIN (SELECT ic.column_id
+               FROM sys.indexes i
+               JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+               WHERE i.object_id = @oid AND i.is_primary_key = 1) pk ON pk.column_id = c.column_id
+    WHERE c.object_id = @oid;
+
+    /* ---------- 4. properties ---------- */
+    DECLARE @sepBlank NVARCHAR(10) = NCHAR(10) + NCHAR(10);
+    DECLARE @props NVARCHAR(MAX);
+
+    SELECT @props = STRING_AGG(CAST(CONCAT(
+            CASE WHEN Kind = N'string' AND IsNullable = 0 AND HasDefault = 0 AND IsPk = 0
+                 THEN N'        [Required]' + NCHAR(10) END,
+            CASE WHEN MaxChars IS NOT NULL
+                 THEN N'        [StringLength(' + CAST(MaxChars AS NVARCHAR(10)) + N')]' + NCHAR(10) END,
+            N'        public ', Cs, N' ', Name, N' { get; set; }',
+            CASE WHEN Kind = N'string' AND IsNullable = 0 THEN N' = "";'
+                 WHEN Name = N'IsActive' AND Kind = N'bool' THEN N' = true;' END
+        ) AS NVARCHAR(MAX)), @sepBlank) WITHIN GROUP (ORDER BY ColumnId)
+    FROM @cols WHERE IsDto = 1;
+
+    DECLARE @code NVARCHAR(MAX) = N'// ===== StockApp.Shared/Dtos/' + @EntityName + N'Dto.cs =====
+using System.ComponentModel.DataAnnotations;
+
+namespace StockApp.Shared.Dtos
+{
+    public class ' + @EntityName + N'Dto
+    {
+' + COALESCE(@props, N'') + N'
+    }
+}';
+
+    SET @code = REPLACE(@code, NCHAR(13), N'');
+
+    /* ---------- output one row per line ---------- */
+    DECLARE @out TABLE (Seq INT IDENTITY(1, 1), Line NVARCHAR(MAX));
+    DECLARE @len INT = LEN(@code + N'x') - 1, @pos INT = 1, @next INT;
+
+    WHILE @pos <= @len
+    BEGIN
+        SET @next = CHARINDEX(NCHAR(10), @code, @pos);
+        IF @next = 0 SET @next = @len + 1;
+        INSERT INTO @out (Line) VALUES (SUBSTRING(@code, @pos, @next - @pos));
+        SET @pos = @next + 1;
+    END
+
+    SELECT Line FROM @out ORDER BY Seq;
+END
+GO
 
 CREATE OR ALTER PROCEDURE dbo.usp_GenerateController
     @TableName  SYSNAME,
@@ -668,7 +943,7 @@ BEGIN
     ORDER BY CASE WHEN t.name = @TableName THEN 0 ELSE 1 END;
 
     IF @table IS NULL
-        THROW 50001, N'Tabel tidak ditemukan di skema dbo. Periksa nama tabel.', 1;
+        THROW 50001, N'Table not found in schema dbo. Check the table name.', 1;
 
     DECLARE @oid INT = OBJECT_ID(N'dbo.' + QUOTENAME(@table));
 
@@ -745,7 +1020,7 @@ BEGIN
     WHERE c.object_id = @oid;
 
     IF (SELECT COUNT(*) FROM @cols WHERE IsPk = 1) <> 1
-        THROW 50001, N'Tabel harus punya tepat satu kolom primary key (primary key gabungan belum didukung).', 1;
+        THROW 50001, N'The table must have exactly one primary key column (composite keys are not supported).', 1;
 
     DECLARE @pk SYSNAME, @pkCs NVARCHAR(30);
     SELECT @pk = Name, @pkCs = CsBase FROM @cols WHERE IsPk = 1;
@@ -807,14 +1082,14 @@ BEGIN
         ) AS NVARCHAR(MAX)), @sepBlank) WITHIN GROUP (ORDER BY ColumnId)
     FROM @cols WHERE IsDto = 1;
 
-    SET @filters      = COALESCE(@filters,      N'// (tidak ada kolom yang bisa difilter)');
+    SET @filters      = COALESCE(@filters,      N'// (no filterable columns)');
     SET @dtoInit      = COALESCE(@dtoInit,      N'');
     SET @createInit   = COALESCE(@createInit,   N'');
     SET @updateAssign = COALESCE(@updateAssign, N'');
     SET @dtoProps     = COALESCE(@dtoProps,     N'');
 
     DECLARE @deleteBody NVARCHAR(MAX) = CASE WHEN @softDelete = 1
-        THEN N'            // Dinonaktifkan, bukan dihapus, supaya riwayat transaksi tetap utuh.
+        THEN N'            // Deactivated, not deleted, so transaction history stays intact.
             entity.IsActive = false;
             await db.SaveChangesAsync();
             return NoContent();'
@@ -822,7 +1097,7 @@ BEGIN
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException)
             {
-                return Conflict(new { message = "Data tidak bisa dihapus karena masih dipakai." });
+                return Conflict(new { message = "Data cannot be deleted because it is still in use." });
             }
             return NoContent();' END;
 
@@ -844,7 +1119,10 @@ namespace StockApp.Api.Controllers
     [Route("api/@ROUTE@")]
     public class @T@Controller(AppDbContext db) : ControllerBase
     {
-        // Kolom yang boleh difilter dari halaman (nama kolom = Field di FilterCriterion).
+        // Roles allowed to create, update and deactivate records.
+        private const string EditRole = "Administrator";
+
+        // Columns that can be filtered from the page (key = Field in FilterCriterion).
         private static readonly Dictionary<string, FilterField<@E@>> FilterColumns =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -858,8 +1136,8 @@ namespace StockApp.Api.Controllers
 ';
 
     SET @tpl += N'
-        /// <summary>Semua data tanpa filter (untuk pilihan dropdown di halaman lain).</summary>
-        [HttpGet]
+        /// <summary>All records without filters (for dropdowns on other pages).</summary>
+        [HttpGet("get-all")]
         public async Task<List<@E@Dto>> GetAll() =>
             await db.@T@
                 .AsNoTracking()
@@ -867,7 +1145,7 @@ namespace StockApp.Api.Controllers
                 .Select(ToDto)
                 .ToListAsync();
 
-        /// <summary>Daftar dengan filter per kolom dan paging, diproses di SQL.</summary>
+        /// <summary>List with per-column filters and paging, processed in SQL.</summary>
         [HttpPost("search")]
         public async Task<ActionResult<PagedResult<@E@Dto>>> Search(PagedRequest request)
         {
@@ -896,7 +1174,7 @@ namespace StockApp.Api.Controllers
             return new PagedResult<@E@Dto> { Items = items, TotalCount = total };
         }
 
-        [HttpGet("@RCON@")]
+        [HttpGet("get-by-id/@RCON@")]
         public async Task<ActionResult<@E@Dto>> GetById(@PKCS@ id)
         {
             var dto = await db.@T@
@@ -911,7 +1189,8 @@ namespace StockApp.Api.Controllers
 ';
 
     SET @tpl += N'
-        [HttpPost]
+        [HttpPost("create")]
+        [Authorize(Roles = EditRole)]
         public async Task<ActionResult<@E@Dto>> Create(@E@Dto dto)
         {
             var entity = new @E@
@@ -926,14 +1205,15 @@ namespace StockApp.Api.Controllers
             }
             catch (DbUpdateException)
             {
-                return Conflict(new { message = "Data tidak bisa disimpan. Pastikan kode atau nama belum dipakai." });
+                return Conflict(new { message = "Data could not be saved. Make sure the code or name is not already in use." });
             }
 
             dto.@PK@ = entity.@PK@;
             return CreatedAtAction(nameof(GetById), new { id = entity.@PK@ }, dto);
         }
 
-        [HttpPut("@RCON@")]
+        [HttpPut("update/@RCON@")]
+        [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Update(@PKCS@ id, @E@Dto dto)
         {
             var entity = await db.@T@.FirstOrDefaultAsync(e => e.@PK@ == id);
@@ -947,13 +1227,15 @@ namespace StockApp.Api.Controllers
             }
             catch (DbUpdateException)
             {
-                return Conflict(new { message = "Data tidak bisa disimpan. Pastikan kode atau nama belum dipakai." });
+                return Conflict(new { message = "Data could not be saved. Make sure the code or name is not already in use." });
             }
 
             return NoContent();
         }
 
-        [HttpDelete("@RCON@")]
+        /// <summary>Deactivates the record when the table has IsActive, otherwise deletes it.</summary>
+        [HttpDelete("delete/@RCON@")]
+        [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Delete(@PKCS@ id)
         {
             var entity = await db.@T@.FirstOrDefaultAsync(e => e.@PK@ == id);
@@ -1015,7 +1297,7 @@ namespace StockApp.Shared.Dtos
 END
 GO
 
--- Contoh:
+-- Example:
 -- EXEC dbo.usp_GenerateController @TableName = 'Warehouses';
 -- EXEC dbo.usp_GenerateController @TableName = 'Suppliers', @WithDto = 1;
 
@@ -1039,7 +1321,7 @@ BEGIN
     ORDER BY CASE WHEN t.name = @TableName THEN 0 ELSE 1 END;
 
     IF @table IS NULL
-        THROW 50001, N'Tabel tidak ditemukan di skema dbo. Periksa nama tabel.', 1;
+        THROW 50001, N'Table not found in schema dbo. Check the table name.', 1;
 
     DECLARE @oid INT = OBJECT_ID(N'dbo.' + QUOTENAME(@table));
 
@@ -1051,7 +1333,7 @@ BEGIN
             WHEN @table LIKE N'%s' AND @table NOT LIKE N'%ss'   THEN LEFT(@table, LEN(@table) - 1)
             ELSE @table END;
 
-    -- PurchaseOrders -> purchase-orders (sama dengan usp_GenerateController)
+    -- PurchaseOrders -> purchase-orders (same as usp_GenerateController)
     DECLARE @route NVARCHAR(200) = N'', @i INT = 1, @ch NCHAR(1);
     WHILE @i <= LEN(@table)
     BEGIN
@@ -1079,7 +1361,7 @@ BEGIN
     WHERE i.object_id = @oid AND i.is_primary_key = 1;
 
     IF @pkCount <> 1
-        THROW 50001, N'Tabel harus punya tepat satu kolom primary key (primary key gabungan belum didukung).', 1;
+        THROW 50001, N'The table must have exactly one primary key column (composite keys are not supported).', 1;
 
     /* ---------- 4. template ---------- */
     DECLARE @tpl NVARCHAR(MAX) = N'// ===== StockApp.Web/Services/MasterData/Service/@E@Service.cs =====
@@ -1096,7 +1378,7 @@ namespace StockApp.Web.Services.MasterData.Service
         private const string Url = "api/@ROUTE@";
 
         public async Task<List<@E@Dto>> GetAllAsync() =>
-            await http.GetFromJsonAsync<List<@E@Dto>>(Url) ?? [];
+            await http.GetFromJsonAsync<List<@E@Dto>>($"{Url}/get-all") ?? [];
 
         public async Task<PagedResult<@E@Dto>> SearchAsync(PagedRequest request, CancellationToken ct = default)
         {
@@ -1109,7 +1391,7 @@ namespace StockApp.Web.Services.MasterData.Service
     SET @tpl += N'
         public async Task<@E@Dto?> GetByIdAsync(@PKCS@ id)
         {
-            var response = await http.GetAsync($"{Url}/{id}");
+            var response = await http.GetAsync($"{Url}/get-by-id/{id}");
             if (response.StatusCode == HttpStatusCode.NotFound) return null;
 
             await EnsureSuccessAsync(response);
@@ -1118,24 +1400,24 @@ namespace StockApp.Web.Services.MasterData.Service
 
         public async Task<@E@Dto> CreateAsync(@E@Dto dto)
         {
-            var response = await http.PostAsJsonAsync(Url, dto);
+            var response = await http.PostAsJsonAsync($"{Url}/create", dto);
             await EnsureSuccessAsync(response);
             return await response.Content.ReadFromJsonAsync<@E@Dto>() ?? dto;
         }
 
         public async Task UpdateAsync(@PKCS@ id, @E@Dto dto)
         {
-            var response = await http.PutAsJsonAsync($"{Url}/{id}", dto);
+            var response = await http.PutAsJsonAsync($"{Url}/update/{id}", dto);
             await EnsureSuccessAsync(response);
         }
 
         public async Task DeleteAsync(@PKCS@ id)
         {
-            var response = await http.DeleteAsync($"{Url}/{id}");
+            var response = await http.DeleteAsync($"{Url}/delete/{id}");
             await EnsureSuccessAsync(response);
         }
 
-        // Kesalahan dari API (mis. 409 kode sudah dipakai) dilempar sebagai pesan yang siap ditampilkan.
+        // API errors (e.g. 409 code already in use) are thrown as ready-to-display messages.
         private static async Task EnsureSuccessAsync(HttpResponseMessage response)
         {
             if (!response.IsSuccessStatusCode)
@@ -1144,7 +1426,7 @@ namespace StockApp.Web.Services.MasterData.Service
     }
 }
 
-// ===== Daftarkan di StockApp.Web/Program.cs =====
+// ===== Register in StockApp.Web/Program.cs =====
 // builder.Services.AddScoped<I@E@Service, @E@Service>();';
 
     SET @tpl = REPLACE(@tpl, N'@PKCS@',  @pkCs);
@@ -1189,7 +1471,7 @@ BEGIN
     ORDER BY CASE WHEN t.name = @TableName THEN 0 ELSE 1 END;
 
     IF @table IS NULL
-        THROW 50001, N'Tabel tidak ditemukan di skema dbo. Periksa nama tabel.', 1;
+        THROW 50001, N'Table not found in schema dbo. Check the table name.', 1;
 
     DECLARE @oid INT = OBJECT_ID(N'dbo.' + QUOTENAME(@table));
 
@@ -1218,7 +1500,7 @@ BEGIN
     WHERE i.object_id = @oid AND i.is_primary_key = 1;
 
     IF @pkCount <> 1
-        THROW 50001, N'Tabel harus punya tepat satu kolom primary key (primary key gabungan belum didukung).', 1;
+        THROW 50001, N'The table must have exactly one primary key column (composite keys are not supported).', 1;
 
     /* ---------- 4. template ---------- */
     DECLARE @tpl NVARCHAR(MAX) = N'using StockApp.Shared.Dtos;
@@ -1257,6 +1539,14 @@ namespace StockApp.Web.Services.MasterData.Interface
     SELECT Line FROM @out ORDER BY Seq;
 END
 GO
+
+
+-- Example: all five generators for one table
+-- EXEC dbo.usp_GenerateEntity            @TableName = 'Warehouses';
+-- EXEC dbo.usp_GenerateDto               @TableName = 'Warehouses';
+-- EXEC dbo.usp_GenerateController        @TableName = 'Warehouses';
+-- EXEC dbo.usp_GenerateServiceInterface  @TableName = 'Warehouses';
+-- EXEC dbo.usp_GenerateService           @TableName = 'Warehouses';
 
 PRINT N'Selesai: database StockApp siap. Login: admin / Admin123!';
 SET NOEXEC OFF;

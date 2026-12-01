@@ -102,9 +102,9 @@ namespace StockApp.Web.Dialogs
                 if (IsEdit) await EmployeeService.UpdateAsync(dto.Id, dto);
                 else await EmployeeService.CreateAsync(dto);
 
-                var message = IsEdit ? "Perubahan disimpan." : "Karyawan ditambahkan.";
+                var message = IsEdit ? "Change saved." : "Employee added.";
                 if (accountRequested)
-                    message += $" Akun login dibuat (username: {dto.Nik}, password awal dari parameter PASS).";
+                    message += $" Login account created (username: {dto.Nik}, initial password from PASS parameter).";
 
                 MudDialog.Close(DialogResult.Ok(message));
             }

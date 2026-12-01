@@ -3,7 +3,7 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">@(IsEdit ? "Ubah karyawan" : "Tambah karyawan")</MudText>
+        <MudText Typo="Typo.h6">@(IsEdit ? "Edit Employee" : "Add Employee")</MudText>
     </TitleContent>
 
     <DialogContent>
@@ -12,14 +12,14 @@
             <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
         }
 
-        <MudTextField @bind-Value="nik" Label="NIK" MaxLength="30" Required="true"
+        <MudTextField @bind-Value="nik" Label="Code" MaxLength="30" Required="true"
                       Disabled="IsEdit"
-                      HelperText="@(IsEdit ? "NIK tidak bisa diubah." : "Dipakai juga sebagai username login.")"
+                      HelperText="@(IsEdit ? "Code cannot be changed." : "Also used as login username.")"
                       Error="@(nikError is not null)" ErrorText="@nikError"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
                       OnKeyDown="OnKeyDown" />
 
-        <MudTextField @bind-Value="name" Label="Nama" MaxLength="150" Required="true"
+        <MudTextField @bind-Value="name" Label="Name" MaxLength="150" Required="true"
                       Error="@(nameError is not null)" ErrorText="@nameError"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
                       OnKeyDown="OnKeyDown" />
@@ -28,11 +28,11 @@
                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
                       OnKeyDown="OnKeyDown" />
 
-        <MudTextField @bind-Value="position" Label="Posisi" MaxLength="100"
+        <MudTextField @bind-Value="position" Label="Position" MaxLength="100"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
                       OnKeyDown="OnKeyDown" />
 
-        <MudSelect T="int?" @bind-Value="warehouseId" Label="Gudang" Clearable="true"
+        <MudSelect T="int?" @bind-Value="warehouseId" Label="Warehouse" Clearable="true"
                    Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3">
             @foreach (var w in warehouses)
             {
@@ -48,7 +48,7 @@
         @if (IsEdit)
         {
             <MudSwitch T="bool" @bind-Value="isActive" Color="Color.Success"
-                       Label="@(isActive ? "Aktif" : "Nonaktif")" />
+                       Label="@(isActive ? "Active" : "Inactive")" />
         }
 
         @if (CanCreateAccount)
@@ -56,21 +56,21 @@
             <MudDivider Class="my-3" />
             <MudSwitch T="bool" @bind-Value="createAccount" Color="Color.Primary" Label="Buat akun login" />
             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                Username = NIK. Password awal diambil dari parameter PASS (halaman Parameter Aplikasi).
+                Username = Code. The default password will be taken from the PASS parameter (Application Parameters page).
             </MudText>
         }
         else if (IsEdit)
         {
             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                Akun login sudah ada (username: @(Model!.UserName)).
+                Login account already exists (username: @(Model!.UserName)).
             </MudText>
         }
     </DialogContent>
 
     <DialogActions>
-        <MudButton OnClick="Cancel" Disabled="saving">Batal</MudButton>
+        <MudButton OnClick="Cancel" Disabled="saving">Cancel</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
-            @(saving ? "Menyimpan..." : "Simpan")
+            @(saving ? "Saving..." : "Save")
         </MudButton>
     </DialogActions>
 </MudDialog>

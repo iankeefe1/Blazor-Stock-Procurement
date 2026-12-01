@@ -36,7 +36,7 @@ namespace StockApp.Web.Layout
                 new("Master Barang", "/master/barang"),
                 new("Master Supplier", "/master/supplier"),
                 new("Master Gudang", "/master/gudang"),
-                new("Kategori & Satuan", "/master/kategori"),
+                new("Kategori & Satuan", "/master/productcategory"),
                 new("Application Parameter", "/master/applicationparameter"),
             }),
             new("Transaksi", Icons.Material.Filled.SwapHoriz, "transaksi", new MenuItemInfo[]

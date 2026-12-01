@@ -46,6 +46,8 @@ namespace StockApp.Api.Controllers
             ValueCount = e.Values.Count(v => v.IsActive),
         };
 
+
+        #region api endpoints
         /// <summary>Daftar dengan filter per kolom dan paging, diproses di SQL.</summary>
         [HttpPost("search")]
         public async Task<ActionResult<PagedResult<AppParameterDto>>> Search(PagedRequest request)
@@ -76,7 +78,7 @@ namespace StockApp.Api.Controllers
         }
 
         /// <summary>Satu parameter lengkap dengan nilainya.</summary>
-        [HttpGet("{id:int}")]
+        [HttpGet("get-by-id/{id:int}")]
         public async Task<ActionResult<AppParameterDto>> GetById(int id)
         {
             var p = await db.AppParameters.AsNoTracking()
@@ -87,7 +89,7 @@ namespace StockApp.Api.Controllers
             return ToDto(p);
         }
 
-        [HttpPost]
+        [HttpPost("create")]
         [Authorize(Roles = EditRole)]
         public async Task<ActionResult<AppParameterDto>> Create(AppParameterDto dto)
         {
@@ -100,11 +102,11 @@ namespace StockApp.Api.Controllers
             var p = new AppParameter { Code = dto.Code.Trim().ToUpperInvariant(), IsActive = true, CreatedAt = now };
             ApplyHeader(p, dto, now, by);
 
-            // Parameter yang dibuat lewat halaman langsung terkunci semua. Flag true hanya untuk data
-            // yang di-inject lewat SQL (default kolom = true). Membuka kunci hanya lewat database.
-            p.IsEditable = false;
-            p.IsAddable = false;
-            p.IsEditableChild = false;
+            // Parameters created from the page are fully unlocked (all three flags true).
+            // Locking a parameter is done only through the database.
+            p.IsEditable = true;
+            p.IsAddable = true;
+            p.IsEditableChild = true;
 
             error = SaveValues(p, dto, now, by, isNew: true);
             if (error is not null) return BadRequest(new { message = error });
@@ -122,7 +124,7 @@ namespace StockApp.Api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = p.Id }, ToDto(p));
         }
 
-        [HttpPut("{id:int}")]
+        [HttpPut("update/{id:int}")]
         [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Update(int id, AppParameterDto dto)
         {
@@ -165,7 +167,7 @@ namespace StockApp.Api.Controllers
         }
 
         /// <summary>Dinonaktifkan, bukan dihapus.</summary>
-        [HttpDelete("{id:int}")]
+        [HttpDelete("delete/{id:int}")]
         [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Delete(int id)
         {
@@ -182,6 +184,8 @@ namespace StockApp.Api.Controllers
             return NoContent();
         }
 
+        #endregion
+        #region helper
         // ---------------- helper ----------------
 
         /// <summary>Hapus (nonaktifkan parameter, hapus nilai) hanya boleh bila ketiga flag true.</summary>
@@ -321,5 +325,7 @@ namespace StockApp.Api.Controllers
                 .Select(v => new AppParameterValueDto { Id = v.Id, Code = v.Code, Value = v.Value, Label = v.Label })
                 .ToList(),
         };
+
+        #endregion 
     }
 }

@@ -40,6 +40,8 @@ builder.Services.AddScoped<IPageInfoService, PageInfoService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 builder.Services.AddScoped<IWarehouseService, WarehouseService>();
 builder.Services.AddScoped<IAppParameterService, AppParameterService>();
+builder.Services.AddScoped<ISupplierService, SupplierService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 #endregion
 
 await builder.Build().RunAsync();

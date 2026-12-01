@@ -6,7 +6,6 @@ using StockApp.Data;
 using StockApp.Data.Entities;
 using StockApp.Shared.Dtos;
 using StockApp.Shared.Dtos.Query;
-using System.Linq.Expressions;
 
 namespace StockApp.Api.Controllers
 {
@@ -15,35 +14,37 @@ namespace StockApp.Api.Controllers
     [Route("api/warehouses")]
     public class WarehousesController(AppDbContext db) : ControllerBase
     {
-        // Kolom yang boleh difilter dari halaman (nama kolom = Field di FilterCriterion).
+        // Roles allowed to create, update and deactivate warehouses.
+        private const string EditRole = "Administrator";
+
+        // Columns that can be filtered from the page (key = Field in FilterCriterion).
         private static readonly Dictionary<string, FilterField<Warehouse>> FilterColumns =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                ["code"] = FilterFields.Text<Warehouse>(x => x.Code),
-                ["name"] = FilterFields.Text<Warehouse>(x => x.Name),
-                ["address"] = FilterFields.Text<Warehouse>(x => x.Address),
-                ["isActive"] = FilterFields.Bool<Warehouse>(x => x.IsActive),
+                ["code"] = FilterFields.Text<Warehouse>(w => w.Code),
+                ["name"] = FilterFields.Text<Warehouse>(w => w.Name),
+                ["address"] = FilterFields.Text<Warehouse>(w => w.Address),
+                ["isActive"] = FilterFields.Bool<Warehouse>(w => w.IsActive),
             };
 
-        private static readonly Expression<Func<Warehouse, WarehouseDto>> ToDto = e => new WarehouseDto
-        {
-            Id = e.Id,
-            Code = e.Code,
-            Name = e.Name,
-            Address = e.Address,
-            IsActive = e.IsActive,
-        };
-
-        /// <summary>Semua data tanpa filter (untuk pilihan dropdown di halaman lain).</summary>
-        [HttpGet]
+        #region api endpoints
+        /// <summary>All warehouses without filters (for dropdowns on other pages).</summary>
+        [HttpGet("get-all")]
         public async Task<List<WarehouseDto>> GetAll() =>
             await db.Warehouses
                 .AsNoTracking()
-                .OrderBy(e => e.Code).ThenBy(e => e.Id)
-                .Select(ToDto)
+                .OrderBy(w => w.Code)
+                .Select(w => new WarehouseDto
+                {
+                    Id = w.Id,
+                    Code = w.Code,
+                    Name = w.Name,
+                    Address = w.Address,
+                    IsActive = w.IsActive,
+                })
                 .ToListAsync();
 
-        /// <summary>Daftar dengan filter per kolom dan paging, diproses di SQL.</summary>
+        /// <summary>Warehouse list with per-column filters and paging, processed in SQL.</summary>
         [HttpPost("search")]
         public async Task<ActionResult<PagedResult<WarehouseDto>>> Search(PagedRequest request)
         {
@@ -63,63 +64,84 @@ namespace StockApp.Api.Controllers
             var total = await query.CountAsync();
 
             var items = await query
-                .OrderBy(e => e.Code).ThenBy(e => e.Id)
+                .OrderBy(w => w.Code).ThenBy(w => w.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(ToDto)
+                .Select(w => new WarehouseDto
+                {
+                    Id = w.Id,
+                    Code = w.Code,
+                    Name = w.Name,
+                    Address = w.Address,
+                    IsActive = w.IsActive,
+                })
                 .ToListAsync();
 
             return new PagedResult<WarehouseDto> { Items = items, TotalCount = total };
         }
 
-        [HttpGet("{id:int}")]
+        [HttpGet("get-by-id/{id:int}")]
         public async Task<ActionResult<WarehouseDto>> GetById(int id)
         {
-            var dto = await db.Warehouses
-                .AsNoTracking()
-                .Where(e => e.Id == id)
-                .Select(ToDto)
-                .FirstOrDefaultAsync();
-
-            if (dto is null) return NotFound();
-            return dto;
+            var w = await db.Warehouses.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+            if (w is null) return NotFound();
+            return ToDto(w);
         }
 
-        [HttpPost]
+        [HttpPost("create")]
+        [Authorize(Roles = EditRole)]
         public async Task<ActionResult<WarehouseDto>> Create(WarehouseDto dto)
         {
-            var entity = new Warehouse
-            {
-                Code = dto.Code,
-                Name = dto.Name,
-                Address = dto.Address,
-                IsActive = dto.IsActive,
-            };
-            db.Warehouses.Add(entity);
+            var error = Validate(dto);
+            if (error is not null) return BadRequest(new { message = error });
 
+            var code = dto.Code.Trim();
+            if (await db.Warehouses.AnyAsync(x => x.Code == code))
+                return Conflict(new { message = $"Code {code} is already in use." });
+
+            var now = DateTime.UtcNow;
+            var w = new Warehouse
+            {
+                Code = code,
+                Name = dto.Name.Trim(),
+                Address = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim(),
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+
+            db.Warehouses.Add(w);
             try
             {
                 await db.SaveChangesAsync();
             }
             catch (DbUpdateException)
             {
-                return Conflict(new { message = "Data tidak bisa disimpan. Pastikan kode atau nama belum dipakai." });
+                return Conflict(new { message = "Warehouse could not be saved. Make sure the code is not already in use." });
             }
 
-            dto.Id = entity.Id;
-            return CreatedAtAction(nameof(GetById), new { id = entity.Id }, dto);
+            return CreatedAtAction(nameof(GetById), new { id = w.Id }, ToDto(w));
         }
 
-        [HttpPut("{id:int}")]
+        [HttpPut("update/{id:int}")]
+        [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Update(int id, WarehouseDto dto)
         {
-            var entity = await db.Warehouses.FirstOrDefaultAsync(e => e.Id == id);
-            if (entity is null) return NotFound();
+            var w = await db.Warehouses.FirstOrDefaultAsync(x => x.Id == id);
+            if (w is null) return NotFound();
 
-            entity.Code = dto.Code;
-            entity.Name = dto.Name;
-            entity.Address = dto.Address;
-            entity.IsActive = dto.IsActive;
+            var error = Validate(dto);
+            if (error is not null) return BadRequest(new { message = error });
+
+            var code = dto.Code.Trim();
+            if (await db.Warehouses.AnyAsync(x => x.Code == code && x.Id != id))
+                return Conflict(new { message = $"Code {code} is already in use." });
+
+            w.Code = code;
+            w.Name = dto.Name.Trim();
+            w.Address = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim();
+            w.IsActive = dto.IsActive;
+            w.UpdatedAt = DateTime.UtcNow;
 
             try
             {
@@ -127,22 +149,51 @@ namespace StockApp.Api.Controllers
             }
             catch (DbUpdateException)
             {
-                return Conflict(new { message = "Data tidak bisa disimpan. Pastikan kode atau nama belum dipakai." });
+                return Conflict(new { message = "Warehouse could not be saved. Make sure the code is not already in use." });
             }
 
             return NoContent();
         }
 
-        [HttpDelete("{id:int}")]
+        /// <summary>Deactivated, not deleted.</summary>
+        [HttpDelete("delete/{id:int}")]
+        [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Delete(int id)
         {
-            var entity = await db.Warehouses.FirstOrDefaultAsync(e => e.Id == id);
-            if (entity is null) return NotFound();
+            var w = await db.Warehouses.FirstOrDefaultAsync(x => x.Id == id);
+            if (w is null) return NotFound();
 
-            // Dinonaktifkan, bukan dihapus, supaya riwayat transaksi tetap utuh.
-            entity.IsActive = false;
+            w.IsActive = false;
+            w.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
             return NoContent();
         }
+
+#endregion
+
+        #region helpers
+        // ---------------- helpers ----------------
+
+        private static string? Validate(WarehouseDto dto)
+        {
+            var code = (dto.Code ?? "").Trim();
+            if (code.Length == 0) return "Code is required.";
+            if (code.Length > 20) return "Code is too long (maximum 20 characters).";
+            if (string.IsNullOrWhiteSpace(dto.Name)) return "Name is required.";
+            if (dto.Name.Trim().Length > 100) return "Name is too long (maximum 100 characters).";
+            if (dto.Address is { Length: > 300 }) return "Address is too long (maximum 300 characters).";
+            return null;
+        }
+
+        private static WarehouseDto ToDto(Warehouse w) => new()
+        {
+            Id = w.Id,
+            Code = w.Code,
+            Name = w.Name,
+            Address = w.Address,
+            IsActive = w.IsActive,
+        };
+
+        #endregion
     }
 }

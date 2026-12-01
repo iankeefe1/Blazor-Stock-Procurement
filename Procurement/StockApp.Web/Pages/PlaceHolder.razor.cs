@@ -13,7 +13,7 @@ namespace StockApp.Web.Pages
             ["master/barang"] = "Master Barang",
             ["master/supplier"] = "Master Supplier",
             ["master/gudang"] = "Master Gudang",
-            ["master/kategori"] = "Kategori & Satuan",
+            ["master/productcategory"] = "Kategori & Satuan",
             ["transaksi/po"] = "Purchase Order",
             ["transaksi/penerimaan"] = "Penerimaan Barang",
             ["transaksi/pengeluaran"] = "Pengeluaran Barang",

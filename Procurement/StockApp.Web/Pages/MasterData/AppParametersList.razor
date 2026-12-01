@@ -43,40 +43,40 @@
             </MudText>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="GoToAdd">Tambah parameter</MudButton>
+                       OnClick="GoToAdd">Add Parameter</MudButton>
         </ToolBarContent>
         <HeaderContent>
-            <MudTh><ColumnFilter Title="Kode" State="fCode" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Nama" State="fName" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh Style="text-align: right;">Jumlah nilai</MudTh>
-            <MudTh><ColumnFilter Title="Dapat diubah" State="fEditable" TrueLabel="Ya" FalseLabel="Tidak" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Dapat ditambah" State="fAddable" TrueLabel="Ya" FalseLabel="Tidak" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Nilai dapat diubah" State="fEditableChild" TrueLabel="Ya" FalseLabel="Tidak" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh><ColumnFilter Title="Status" State="fActive" TrueLabel="Aktif" FalseLabel="Nonaktif" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Code" State="fCode" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Name" State="fName" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh Style="text-align: right;">Value Count</MudTh>
+            <MudTh><ColumnFilter Title="Editable" State="fEditable" TrueLabel="Yes" FalseLabel="No" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Addable" State="fAddable" TrueLabel="Yes" FalseLabel="No" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Child Editable" State="fEditableChild" TrueLabel="Yes" FalseLabel="No" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="Status" State="fActive" TrueLabel="Active" FalseLabel="Inactive" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh Style="width: 110px; text-align: right;">Aksi</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Kode">@context.Code</MudTd>
-            <MudTd DataLabel="Nama">@context.Name</MudTd>
-            <MudTd DataLabel="Jumlah nilai" Style="text-align: right;">@context.ValueCount</MudTd>
-            <MudTd DataLabel="Dapat diubah">
+            <MudTd DataLabel="Code">@context.Code</MudTd>
+            <MudTd DataLabel="Name">@context.Name</MudTd>
+            <MudTd DataLabel="Value Count" Style="text-align: right;">@context.ValueCount</MudTd>
+            <MudTd DataLabel="Editable">
                 @if (context.IsEditable)
                 {
-                    <span>Ya</span>
+                    <span>Yes</span>
                 }
                 else
                 {
                     <span class="d-inline-flex align-center">
-                        <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Class="mr-1" /> Tidak
+                        <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Class="mr-1" /> No
                     </span>
                 }
             </MudTd>
-            <MudTd DataLabel="Dapat ditambah">@(context.IsAddable ? "Ya" : "Tidak")</MudTd>
-            <MudTd DataLabel="Nilai dapat diubah">@(context.IsEditableChild ? "Ya" : "Tidak")</MudTd>
+            <MudTd DataLabel="Addable">@(context.IsAddable ? "Yes" : "No")</MudTd>
+            <MudTd DataLabel="Child Editable">@(context.IsEditableChild ? "Yes" : "No")</MudTd>
             <MudTd DataLabel="Status">
                 <MudChip T="string" Size="Size.Small"
                          Color="@(context.IsActive ? Color.Success : Color.Default)">
-                    @(context.IsActive ? "Aktif" : "Nonaktif")
+                    @(context.IsActive ? "Active" : "Inactive")
                 </MudChip>
             </MudTd>
             <MudTd DataLabel="Aksi" Style="text-align: right; white-space: nowrap;">

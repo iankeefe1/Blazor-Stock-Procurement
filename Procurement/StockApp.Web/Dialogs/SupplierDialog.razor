@@ -1,0 +1,55 @@
+﻿@namespace StockApp.Web.Dialogs
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(IsEdit ? "Edit supplier" : "Add supplier")</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
+        }
+
+        <MudTextField @bind-Value="code" Label="Code" MaxLength="20" Required="true"
+                      Error="@(codeError is not null)" ErrorText="@codeError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudTextField @bind-Value="name" Label="Name" MaxLength="150" Required="true"
+                      Error="@(nameError is not null)" ErrorText="@nameError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudTextField @bind-Value="contactPerson" Label="Contact person" MaxLength="100"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudTextField @bind-Value="phone" Label="Phone" MaxLength="30"
+                      Error="@(phoneError is not null)" ErrorText="@phoneError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudTextField @bind-Value="email" Label="Email" MaxLength="150" InputType="InputType.Email"
+                      Error="@(emailError is not null)" ErrorText="@emailError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudTextField @bind-Value="address" Label="Address" MaxLength="300" Lines="3" AutoGrow="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+
+        @if (IsEdit)
+        {
+            <MudSwitch T="bool" @bind-Value="isActive" Color="Color.Success"
+                       Label="@(isActive ? "Active" : "Inactive")" />
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="saving">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
+            @(saving ? "Saving..." : "Save")
+        </MudButton>
+    </DialogActions>
+</MudDialog>

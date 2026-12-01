@@ -124,7 +124,7 @@ namespace StockApp.Web.Pages.MasterData
             var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
 
             var dialog = await DialogService.ShowAsync<EmployeeDialog>(
-                model is null ? "Tambah karyawan" : "Ubah karyawan", parameters, options);
+                model is null ? "Add Employee" : "Edit Employee", parameters, options);
             var result = await dialog.Result;
 
             if (result is { Canceled: false })

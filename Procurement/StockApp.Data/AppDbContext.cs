@@ -13,6 +13,10 @@ namespace StockApp.Data
         public DbSet<AppParameter> AppParameters => Set<AppParameter>();
         public DbSet<AppParameterValue> AppParameterValues => Set<AppParameterValue>();
 
+        public DbSet<Supplier> Suppliers => Set<Supplier>();
+
+        public DbSet<Category> Categories => Set<Category>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

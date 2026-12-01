@@ -50,6 +50,7 @@ namespace StockApp.Api.Controllers
             UserName = db.UserAuths.Where(u => u.EmployeeId == e.Id).Select(u => u.UserName).FirstOrDefault(),
         };
 
+        #region api endpoints
         /// <summary>Daftar dengan filter per kolom dan paging, diproses di SQL.</summary>
         [HttpPost("search")]
         public async Task<ActionResult<PagedResult<EmployeeDto>>> Search(PagedRequest request)
@@ -79,7 +80,7 @@ namespace StockApp.Api.Controllers
             return new PagedResult<EmployeeDto> { Items = items, TotalCount = total };
         }
 
-        [HttpGet("{id:int}")]
+        [HttpGet("get-by-id/{id:int}")]
         public async Task<ActionResult<EmployeeDto>> GetById(int id)
         {
             var dto = await db.Employees.AsNoTracking()
@@ -91,7 +92,7 @@ namespace StockApp.Api.Controllers
             return dto;
         }
 
-        [HttpPost]
+        [HttpPost("create")]
         [Authorize(Roles = EditRole)]
         public async Task<ActionResult<EmployeeDto>> Create(EmployeeDto dto)
         {
@@ -134,7 +135,7 @@ namespace StockApp.Api.Controllers
             return CreatedAtAction(nameof(GetById), new { id = employee.Id }, saved);
         }
 
-        [HttpPut("{id:int}")]
+        [HttpPut("update/{id:int}")]
         [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Update(int id, EmployeeDto dto)
         {
@@ -175,7 +176,7 @@ namespace StockApp.Api.Controllers
         }
 
         /// <summary>Dinonaktifkan, bukan dihapus. Karyawan nonaktif otomatis tidak bisa login.</summary>
-        [HttpDelete("{id:int}")]
+        [HttpDelete("delete/{id:int}")]
         [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Delete(int id)
         {
@@ -190,7 +191,12 @@ namespace StockApp.Api.Controllers
             return NoContent();
         }
 
+#endregion
+
+        #region helper
+
         // ---------------- helper ----------------
+
 
         private async Task<string?> ValidateAsync(EmployeeDto dto, bool isNew)
         {
@@ -251,5 +257,7 @@ namespace StockApp.Api.Controllers
             if (!int.TryParse(User.FindFirst("sub")?.Value, out var userId)) return false;
             return await db.UserAuths.AnyAsync(u => u.Id == userId && u.EmployeeId == employeeId);
         }
+
+        #endregion
     }
 }
