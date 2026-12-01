@@ -107,9 +107,12 @@ CREATE TABLE dbo.Items (
     Code        NVARCHAR(30)  NOT NULL,
     Name        NVARCHAR(200) NOT NULL,
     CategoryId  INT           NOT NULL,
-    UnitId      INT           NOT NULL,
+    Unit        NVARCHAR(20)  NOT NULL,   -- unit code from application parameter UNIT, e.g. PCS
     MinStock    DECIMAL(18,2) NOT NULL CONSTRAINT DF_Items_MinStock DEFAULT (0),
     Description NVARCHAR(500) NULL,
+    ImageData        VARBINARY(MAX) NULL,   -- product picture (JPEG or PNG bytes)
+    ImageContentType VARCHAR(50)    NULL,   -- image/jpeg or image/png
+    ImageFileName    NVARCHAR(200)  NULL,   -- original file name (display only)
     IsActive    BIT           NOT NULL CONSTRAINT DF_Items_IsActive  DEFAULT (1),
     CreatedAt   DATETIME2(7)  NOT NULL CONSTRAINT DF_Items_CreatedAt DEFAULT (SYSUTCDATETIME()),
     UpdatedAt   DATETIME2(7)  NULL,
@@ -117,12 +120,12 @@ CREATE TABLE dbo.Items (
     CONSTRAINT PK_Items PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT UQ_Items_Code UNIQUE (Code),
     CONSTRAINT CK_Items_MinStock CHECK (MinStock >= 0),
-    CONSTRAINT FK_Items_Categories FOREIGN KEY (CategoryId) REFERENCES dbo.Categories (Id),
-    CONSTRAINT FK_Items_Units      FOREIGN KEY (UnitId)     REFERENCES dbo.Units (Id)
+    CONSTRAINT CK_Items_Image CHECK ((ImageData IS NULL AND ImageContentType IS NULL)
+        OR (ImageData IS NOT NULL AND ImageContentType IN ('image/jpeg', 'image/png'))),
+    CONSTRAINT FK_Items_Categories FOREIGN KEY (CategoryId) REFERENCES dbo.Categories (Id)
 );
 GO
 CREATE INDEX IX_Items_CategoryId ON dbo.Items (CategoryId);
-CREATE INDEX IX_Items_UnitId     ON dbo.Items (UnitId);
 GO
 
 /* ============================================================================
