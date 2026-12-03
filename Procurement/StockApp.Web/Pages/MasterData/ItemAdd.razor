@@ -1,0 +1,151 @@
+﻿@page "/master/product/add"
+@page "/master/product/edit/{Id:int}"
+@using StockApp.Shared.Dtos
+
+<PageTitle>@(IsEdit ? "Edit" : "Add") Product · StockApp</PageTitle>
+
+<PageHeader PageKey="@(IsEdit ? "master/product/edit" : "master/product/add")" />
+
+@if (loading)
+{
+    <MudSkeleton Width="100%" Height="320px" Class="mb-4" />
+}
+else if (notFound)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4">
+        Product not found.
+        <MudButton Variant="Variant.Text" Size="Size.Small" Class="ml-2" OnClick="Back">Back to list</MudButton>
+    </MudAlert>
+}
+else
+{
+    @if (error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">@error</MudAlert>
+    }
+
+    <MudGrid Spacing="3">
+        @* ---------- product data ---------- *@
+        <MudItem xs="12" md="8">
+            <MudPaper Outlined="true" Elevation="0" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-3">Product data</MudText>
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" md="4">
+                        <MudTextField @bind-Value="model.Code" Label="Code" MaxLength="30" Required="true"
+                                      Disabled="IsEdit"
+                                      HelperText="@(IsEdit ? "The code cannot be changed." : "Unique, no spaces.")"
+                                      Error="@(codeError is not null)" ErrorText="@codeError"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" md="8">
+                        <MudTextField @bind-Value="model.Name" Label="Name" MaxLength="200" Required="true"
+                                      Error="@(nameError is not null)" ErrorText="@nameError"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="4">
+                        <MudSelect T="int?" @bind-Value="categoryId" Label="Category" Required="true"
+                                   Error="@(categoryError is not null)" ErrorText="@categoryError"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense">
+                            @foreach (var c in categories)
+                            {
+                                <MudSelectItem T="int?" Value="@((int?)c.Id)">@c.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" md="4">
+                        <MudSelect T="string" @bind-Value="model.Unit" Label="Unit" Required="true"
+                                   HelperText="Managed in Application Parameters (UNIT)."
+                                   Error="@(unitError is not null)" ErrorText="@unitError"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense">
+                            @foreach (var u in units)
+                            {
+                                <MudSelectItem T="string" Value="@u.Value">@UnitText(u)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" md="4">
+                        <MudNumericField T="decimal" @bind-Value="model.MinStock" Label="Minimum stock" Min="0"
+                                         HideSpinButtons="true"
+                                         Error="@(minStockError is not null)" ErrorText="@minStockError"
+                                         Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="model.Description" Label="Description" MaxLength="500" Lines="3" AutoGrow="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+
+                    @if (IsEdit)
+                    {
+                        <MudItem xs="12">
+                            <MudSwitch T="bool" @bind-Value="model.IsActive" Color="Color.Success"
+                                       Label="@(model.IsActive ? "Active" : "Inactive")" />
+                        </MudItem>
+                    }
+                </MudGrid>
+            </MudPaper>
+        </MudItem>
+
+        @* ---------- picture ---------- *@
+        <MudItem xs="12" md="4">
+            <MudPaper Outlined="true" Elevation="0" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-3">Picture</MudText>
+
+                <div class="d-flex align-center justify-center mb-3"
+                     style="height: 240px; border: 1px dashed var(--mud-palette-lines-inputs); border-radius: 6px; overflow: hidden;">
+                    @if (PreviewUri is not null)
+                    {
+                        <img src="@PreviewUri" alt="Product picture" style="max-width: 100%; max-height: 100%; object-fit: contain;" />
+                    }
+                    else if (imageLoading)
+                    {
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No picture</MudText>
+                    }
+                </div>
+
+                <div class="d-flex align-center" style="gap: 8px;">
+                    <MudFileUpload T="IBrowserFile" Accept=".jpg,.jpeg,.png" FilesChanged="OnFileSelected">
+                        <ActivatorContent>
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.Upload">Choose picture</MudButton>
+                        </ActivatorContent>
+                    </MudFileUpload>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error"
+                               Disabled="@(PreviewUri is null)" OnClick="RemoveImage">Remove</MudButton>
+                </div>
+
+                @if (newImageName is not null)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">New: @newImageName (saved when you click Save)</MudText>
+                }
+                else if (removeExisting)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">The picture will be removed when you click Save.</MudText>
+                }
+                else if (!string.IsNullOrWhiteSpace(model.ImageFileName))
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">@model.ImageFileName</MudText>
+                }
+
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1 d-block">JPEG or PNG, maximum @maxMb MB.</MudText>
+
+                @if (imageError is not null)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error" Class="mt-1 d-block">@imageError</MudText>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <div class="d-flex justify-end mt-4" style="gap: 8px;">
+        <MudButton OnClick="Back" Disabled="saving">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
+            @(saving ? "Saving..." : "Save")
+        </MudButton>
+    </div>
+}

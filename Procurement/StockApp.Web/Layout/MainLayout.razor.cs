@@ -12,7 +12,7 @@ namespace StockApp.Web.Layout
         [Inject] private AuthenticationStateProvider AuthProvider { get; set; } = default!;
         [Inject] private AuthService Auth { get; set; } = default!;
 
-        private bool _isDarkMode;
+        private bool _isDarkMode = true;
         private bool _menuOpen = true;
         private bool _profileOpen;
 
@@ -33,7 +33,7 @@ namespace StockApp.Web.Layout
             new("Master Data", Icons.Material.Filled.Storage, "master", new MenuItemInfo[]
             {
                 new("Employee", "/master/employee"),
-                new("Master Barang", "/master/barang"),
+                new("Master Barang", "/master/product"),
                 new("Master Supplier", "/master/supplier"),
                 new("Master Gudang", "/master/gudang"),
                 new("Kategori & Satuan", "/master/productcategory"),

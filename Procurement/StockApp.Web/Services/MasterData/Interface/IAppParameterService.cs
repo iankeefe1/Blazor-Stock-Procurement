@@ -10,5 +10,7 @@ namespace StockApp.Web.Services.Admin.Interface
         Task<AppParameterDto> CreateAsync(AppParameterDto dto);
         Task UpdateAsync(int id, AppParameterDto dto);
         Task DeleteAsync(int id);
+
+        Task<List<AppParameterValueDto>> GetValuesAsync(string code);
     }
 }

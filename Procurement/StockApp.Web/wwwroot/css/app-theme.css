@@ -1,0 +1,203 @@
+﻿/* Minimal shadcn-like look on top of MudBlazor. Load AFTER MudBlazor.min.css. */
+
+:root {
+    --app-radius: 6px;
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---- headings ---- */
+.mud-typography-h3 {
+    font-size: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+.mud-typography-h4 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.mud-typography-h5 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+
+.mud-typography-h6 {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.mud-typography-subtitle1, .mud-typography-subtitle2 {
+    font-weight: 500;
+}
+
+.mud-typography-caption {
+    font-size: 0.75rem;
+}
+
+/* ---- flat surfaces, thin borders ---- */
+.mud-paper, .mud-card, .mud-appbar, .mud-drawer, .mud-dialog, .mud-popover, .mud-snackbar {
+    box-shadow: none !important;
+}
+
+.mud-paper-outlined {
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--app-radius);
+}
+
+.mud-appbar {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.mud-drawer {
+    border-right: 1px solid var(--mud-palette-lines-default);
+}
+
+.mud-dialog {
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 8px;
+}
+
+.mud-popover-open:not(.mud-tooltip-root) {
+    border: 1px solid var(--mud-palette-lines-default);
+}
+
+.mud-snackbar {
+    border: 1px solid var(--mud-palette-lines-default);
+}
+
+/* ---- buttons ---- */
+.mud-button-root {
+    text-transform: none;
+    font-weight: 500;
+    letter-spacing: normal;
+    border-radius: var(--app-radius);
+}
+
+.mud-button-filled, .mud-button-filled:hover {
+    box-shadow: none !important;
+}
+
+.mud-button-outlined {
+    border-color: var(--mud-palette-lines-inputs);
+}
+
+.mud-icon-button {
+    border-radius: var(--app-radius);
+}
+
+/* ---- inputs ---- */
+.mud-input-outlined .mud-input-outlined-border {
+    border-color: var(--mud-palette-lines-inputs);
+    border-radius: var(--app-radius);
+}
+
+.mud-input.mud-input-outlined:focus-within .mud-input-outlined-border {
+    border-width: 1px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mud-palette-primary) 12%, transparent);
+}
+
+.mud-input-label {
+    font-size: 0.875rem;
+}
+
+.mud-input-helper-text {
+    font-size: 0.75rem;
+}
+
+/* ---- tables ---- */
+.mud-table-container {
+    border-radius: var(--app-radius);
+}
+
+.mud-table-head .mud-table-cell {
+    background: transparent;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.mud-table-cell {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.mud-table-body .mud-table-row:last-child .mud-table-cell {
+    border-bottom: none;
+}
+
+.mud-table-dense * .mud-table-row .mud-table-cell {
+    padding: 8px 12px;
+}
+
+.mud-table-pagination-toolbar {
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+/* ---- chips (status badges) ---- */
+.mud-chip {
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    height: 22px;
+}
+
+    .mud-chip.mud-chip-size-small {
+        height: 20px;
+    }
+
+.mud-chip-filled.mud-chip-color-default {
+    background: var(--mud-palette-background-gray);
+    color: var(--mud-palette-text-secondary);
+}
+
+.mud-chip-filled.mud-chip-color-success {
+    background: color-mix(in srgb, var(--mud-palette-success) 14%, transparent);
+    color: var(--mud-palette-success);
+}
+
+.mud-chip-filled.mud-chip-color-info {
+    background: color-mix(in srgb, var(--mud-palette-info) 14%, transparent);
+    color: var(--mud-palette-info);
+}
+
+.mud-chip-filled.mud-chip-color-warning {
+    background: color-mix(in srgb, var(--mud-palette-warning) 16%, transparent);
+    color: var(--mud-palette-warning);
+}
+
+.mud-chip-filled.mud-chip-color-error {
+    background: color-mix(in srgb, var(--mud-palette-error) 14%, transparent);
+    color: var(--mud-palette-error);
+}
+
+.mud-chip-outlined {
+    background: transparent;
+}
+
+/* ---- alerts ---- */
+.mud-alert {
+    border-radius: var(--app-radius);
+}
+
+/* ---- navigation ---- */
+.mud-nav-link {
+    border-radius: var(--app-radius);
+    margin: 1px 8px;
+    font-weight: 500;
+}
+
+    .mud-nav-link.active:not(.mud-nav-link-disabled) {
+        background: var(--mud-palette-action-default-hover);
+        color: var(--mud-palette-text-primary);
+    }
+
+        .mud-nav-link.active:not(.mud-nav-link-disabled) .mud-nav-link-icon {
+            color: var(--mud-palette-text-primary);
+        }

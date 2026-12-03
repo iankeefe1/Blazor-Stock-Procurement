@@ -10,7 +10,7 @@ namespace StockApp.Web.Pages
 
         private static readonly Dictionary<string, string> Titles = new()
         {
-            ["master/barang"] = "Master Barang",
+            ["master/product"] = "Master Barang",
             ["master/supplier"] = "Master Supplier",
             ["master/gudang"] = "Master Gudang",
             ["master/productcategory"] = "Kategori & Satuan",

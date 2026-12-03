@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 
 <head>
     <meta charset="utf-8" />
@@ -8,17 +8,21 @@
     <base href="/" />
     <link rel="preload" id="webassembly" />
 
-    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+
+    <script src="js/file-download.js"></script>
 
     <link rel="icon" type="image/png" href="favicon.png" />
     <link href="StockApp.Web.styles.css" rel="stylesheet" />
+    <link href="css/app-theme.css" rel="stylesheet" />
     <script type="importmap"></script>
 
     <style>
         html, body {
             margin: 0;
-            font-family: Roboto, sans-serif;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             overflow-x: hidden;
         }
 
@@ -27,7 +31,7 @@
             overflow-x: hidden;
         }
 
-        /* Loading awal aplikasi: cincin + persen */
+        /* Initial app loading: ring + percentage */
         .loading-progress {
             position: relative;
             display: block;
@@ -38,14 +42,14 @@
 
             .loading-progress circle {
                 fill: none;
-                stroke: #e0e0e0;
+                stroke: #e4e4e7;
                 stroke-width: 0.6rem;
                 transform-origin: 50% 50%;
                 transform: rotate(-90deg);
             }
 
                 .loading-progress circle:last-child {
-                    stroke: #1565c0;
+                    stroke: #18181b;
                     stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
                     transition: stroke-dasharray 0.05s ease-in-out;
                 }
@@ -53,12 +57,12 @@
         .loading-progress-text {
             position: absolute;
             text-align: center;
-            font-weight: bold;
+            font-weight: 600;
             inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
         }
 
             .loading-progress-text:after {
-                content: var(--blazor-load-percentage-text, "Memuat");
+                content: var(--blazor-load-percentage-text, "Loading");
             }
 
         #blazor-error-ui {
@@ -69,7 +73,7 @@
             bottom: 0;
             z-index: 2000;
             padding: .75rem 1.25rem;
-            background: #c62828;
+            background: #dc2626;
             color: #fff;
         }
 
@@ -98,8 +102,8 @@
     </div>
 
     <div id="blazor-error-ui">
-        Terjadi kesalahan tak terduga.
-        <a href=".">Muat ulang</a>
+        An unexpected error has occurred.
+        <a href=".">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
 

@@ -17,6 +17,8 @@ namespace StockApp.Data
 
         public DbSet<Category> Categories => Set<Category>();
 
+        public DbSet<Item> Items => Set<Item>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -54,7 +56,7 @@ namespace StockApp.Data
 
             builder.Entity<AppParameter>(e =>
             {
-                e.Property(x => x.Code).HasMaxLength(100);
+                e.Property(x => x.Code).HasMaxLength(10).IsUnicode(false);
                 e.Property(x => x.Name).HasMaxLength(150);
                 e.Property(x => x.Description).HasMaxLength(300);
                 e.Property(x => x.UpdatedBy).HasMaxLength(100);
@@ -63,11 +65,25 @@ namespace StockApp.Data
 
             builder.Entity<AppParameterValue>(e =>
             {
+                e.Property(x => x.Code).HasMaxLength(20).IsUnicode(false);
                 e.Property(x => x.Value).HasMaxLength(500);
                 e.Property(x => x.Label).HasMaxLength(150);
                 e.Property(x => x.UpdatedBy).HasMaxLength(100);
                 e.HasOne(x => x.Parameter).WithMany(x => x.Values).HasForeignKey(x => x.ParameterId)
                  .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Item>(e =>
+            {
+                e.Property(x => x.Code).HasMaxLength(30);
+                e.Property(x => x.Name).HasMaxLength(200);
+                e.Property(x => x.Unit).HasMaxLength(20);
+                e.Property(x => x.Description).HasMaxLength(500);
+                e.Property(x => x.MinStock).HasPrecision(18, 2);
+                e.Property(x => x.ImageContentType).HasMaxLength(50).IsUnicode(false);
+                e.Property(x => x.ImageFileName).HasMaxLength(200);
+                e.HasIndex(x => x.Code).IsUnique();
+                e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             });
         }
 
