@@ -9,7 +9,7 @@ namespace StockApp.Web.Services
         {
             P("dashboard", "Dashboard", "Ringkasan stok dan aktivitas terbaru: barang menipis serta dokumen masuk dan keluar hari ini.", "dashboard"),
             P("master/employee", "Employee", "Kelola daftar karyawan dalam perusahaan", "employee"),
-            P("master/barang", "Master Barang", "Kelola daftar barang yang stoknya dipantau: kode, kategori, satuan, dan stok minimum.", "inventory"),
+            P("master/product", "Master Barang", "Kelola daftar barang yang stoknya dipantau: kode, kategori, satuan, dan stok minimum.", "inventory"),
             P("master/applicationparameter", "Parameter Aplikasi", "Atur nilai parameter aplikasi (settingan aplikasi).", "settings"),
             P("master/supplier", "Master Supplier", "Kelola data pemasok: kontak, alamat, dan status aktif.", "truck"),
             P("master/gudang", "Master Gudang", "Kelola lokasi penyimpanan barang.", "warehouse"),

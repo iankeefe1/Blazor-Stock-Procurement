@@ -10,6 +10,9 @@ namespace StockApp.Web.Services.Admin.Service
     {
         private const string Url = "api/app-parameters";
 
+        public async Task<List<AppParameterValueDto>> GetValuesAsync(string code) =>
+    await http.GetFromJsonAsync<List<AppParameterValueDto>>($"{Url}/get-values/{Uri.EscapeDataString(code)}") ?? [];
+
         public async Task<PagedResult<AppParameterDto>> SearchAsync(PagedRequest request, CancellationToken ct = default)
         {
             var response = await http.PostAsJsonAsync($"{Url}/search", request, ct);

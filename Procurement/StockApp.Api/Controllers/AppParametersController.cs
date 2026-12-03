@@ -184,6 +184,22 @@ namespace StockApp.Api.Controllers
             return NoContent();
         }
 
+        /// <summary>Active values of one parameter by its code (e.g. UNIT, FILEMAX), in display order.</summary>
+        [HttpGet("get-values/{code}")]
+        public async Task<ActionResult<List<AppParameterValueDto>>> GetValues(string code)
+        {
+            var key = (code ?? "").Trim().ToUpperInvariant();
+
+            var values = await db.AppParameterValues
+                .AsNoTracking()
+                .Where(v => v.IsActive && v.Parameter.IsActive && v.Parameter.Code == key)
+                .OrderBy(v => v.SortOrder).ThenBy(v => v.Id)
+                .Select(v => new AppParameterValueDto { Id = v.Id, Code = v.Code, Value = v.Value, Label = v.Label })
+                .ToListAsync();
+
+            return values;
+        }
+
         #endregion
         #region helper
         // ---------------- helper ----------------
