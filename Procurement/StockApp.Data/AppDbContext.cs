@@ -28,6 +28,8 @@ namespace StockApp.Data
 
         public DbSet<RoleMenu> RoleMenus => Set<RoleMenu>();
 
+        public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -130,6 +132,23 @@ namespace StockApp.Data
                 e.HasIndex(x => x.Code).IsUnique();
                 e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             });
+
+            #endregion
+
+            #region audit trail
+            builder.Entity<ActivityLog>(e =>
+            {
+                e.ToTable("ActivityLogs");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.UserId).HasMaxLength(450);
+                e.Property(x => x.UserName).HasMaxLength(256).IsRequired();
+                e.Property(x => x.Action).HasMaxLength(20).IsRequired();
+                e.Property(x => x.EntityName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.EntityId).HasMaxLength(50).IsRequired();
+                e.Property(x => x.Summary).HasMaxLength(300);
+                e.Property(x => x.IpAddress).HasMaxLength(64);
+            });
+
 
             #endregion
         }
