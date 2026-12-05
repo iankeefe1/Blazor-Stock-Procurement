@@ -1,0 +1,58 @@
+﻿@page "/admin/role-menu"
+@using StockApp.Shared.Dtos
+
+<PageTitle>Role Menu · StockApp</PageTitle>
+
+<PageHeader PageKey="admin/role-menu" />
+
+@if (error is not null)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">@error</MudAlert>
+}
+
+@if (loaded)
+{
+    <MudPaper Outlined="true" Elevation="0" Class="pa-4">
+        <div class="d-flex align-center flex-wrap mb-4" style="gap: 12px;">
+            <MudSelect T="int" Value="roleId" ValueChanged="OnRoleChanged" Label="Role"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 240px;">
+                @foreach (var r in roles)
+                {
+                    <MudSelectItem T="int" Value="@r.Id">@r.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSpacer />
+            <MudText Typo="Typo.caption" Color="Color.Secondary">@selected.Count of @menus.Count menus</MudText>
+            <MudButton Variant="Variant.Text" OnClick="ReloadAsync" Disabled="@(!dirty || saving)">Reset</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync"
+                       Disabled="@(!dirty || saving || isAdministrator)">
+                @(saving ? "Saving..." : "Save")
+            </MudButton>
+        </div>
+
+        @if (isAdministrator)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4">
+                The Administrator role always has access to every menu and cannot be restricted.
+            </MudAlert>
+        }
+
+        @foreach (var group in Groups)
+        {
+            <div class="mb-4">
+                <MudCheckBox T="bool" Value="@GroupAll(group)" ValueChanged="@((bool v) => ToggleGroup(group, v))"
+                             Disabled="isAdministrator" Label="@group.Key" Class="font-weight-medium" />
+                <div class="ml-8 d-flex flex-column">
+                    @foreach (var m in group)
+                    {
+                        <MudCheckBox T="bool" Value="@selected.Contains(m.Id)"
+                                     ValueChanged="@((bool v) => Toggle(m.Id, v))"
+                                     Disabled="isAdministrator" Dense="true">
+                            @m.Title <MudText Typo="Typo.caption" Color="Color.Secondary" Inline="true" Class="ml-2">/@m.Path</MudText>
+                        </MudCheckBox>
+                    }
+                </div>
+            </div>
+        }
+    </MudPaper>
+}

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
+using StockApp.Web.Services;
 using StockApp.Web.Services.Auth;
 
 namespace StockApp.Web.Layout
@@ -11,6 +12,7 @@ namespace StockApp.Web.Layout
         [Inject] private NavigationManager Nav { get; set; } = default!;
         [Inject] private AuthenticationStateProvider AuthProvider { get; set; } = default!;
         [Inject] private AuthService Auth { get; set; } = default!;
+        [Inject] private AccessService Access { get; set; } = default!;
 
         private bool _isDarkMode = true;
         private bool _menuOpen = true;
@@ -27,37 +29,16 @@ namespace StockApp.Web.Layout
 
         private UserInfo CurrentUser { get; set; } = new("", "", "");
 
-        // Tambah halaman baru cukup menambah satu baris di sini.
-        private static readonly MenuGroup[] Groups =
+        // The sidebar comes from the Menus table, filtered by what the signed-in user's role may open.
+        // New pages and renamed pages appear automatically; only the group icons live here.
+        private MenuGroup[] Groups { get; set; } = [];
+
+        private static readonly Dictionary<string, string> GroupIcons = new(StringComparer.OrdinalIgnoreCase)
         {
-            new("Master Data", Icons.Material.Filled.Storage, "master", new MenuItemInfo[]
-            {
-                new("Employee", "/master/employee"),
-                new("Master Barang", "/master/product"),
-                new("Master Supplier", "/master/supplier"),
-                new("Master Gudang", "/master/gudang"),
-                new("Kategori & Satuan", "/master/productcategory"),
-                new("Application Parameter", "/master/applicationparameter"),
-            }),
-            new("Transaksi", Icons.Material.Filled.SwapHoriz, "transaksi", new MenuItemInfo[]
-            {
-                new("Purchase Order", "/transaksi/po"),
-                new("Penerimaan Barang", "/transaksi/penerimaan"),
-                new("Pengeluaran Barang", "/transaksi/pengeluaran"),
-                new("Stock Opname", "/transaksi/opname"),
-            }),
-            new("Laporan", Icons.Material.Filled.Assessment, "laporan", new MenuItemInfo[]
-            {
-                new("Stok saat ini", "/laporan/stok"),
-                new("Kartu stok", "/laporan/kartu-stok"),
-                new("Pergerakan stok", "/laporan/pergerakan"),
-            }),
-            new("Administrasi", Icons.Material.Filled.AdminPanelSettings, "admin", new MenuItemInfo[]
-            {
-                new("Activity log", "/admin/log-aktivitas"),
-                new("Login log", "/admin/log-login"),
-                new("Error log", "/admin/log-error"),
-            }),
+            ["Master Data"] = Icons.Material.Filled.Storage,
+            ["Transactions"] = Icons.Material.Filled.SwapHoriz,
+            ["Reports"] = Icons.Material.Filled.Assessment,
+            ["Administration"] = Icons.Material.Filled.AdminPanelSettings,
         };
 
         private string CurrentPath => Nav.ToBaseRelativePath(Nav.Uri);
@@ -66,6 +47,7 @@ namespace StockApp.Web.Layout
         protected override async Task OnInitializedAsync()
         {
             Nav.LocationChanged += OnLocationChanged;
+            Access.Changed += OnAccessChanged;
 
             var user = (await AuthProvider.GetAuthenticationStateAsync()).User;
             if (user.Identity?.IsAuthenticated == true)
@@ -75,17 +57,59 @@ namespace StockApp.Web.Layout
                     user.FindFirst("full_name")?.Value ?? userName,
                     string.Join(", ", user.FindAll("role").Select(c => c.Value)),
                     userName);
+
+                await Access.LoadAsync();
+                BuildGroups();
+                Guard();
             }
+        }
+
+        private void BuildGroups()
+        {
+            Groups = Access.Menus
+                .GroupBy(m => m.GroupName)
+                .Select(g => new MenuGroup(
+                    g.Key,
+                    GroupIcons.GetValueOrDefault(g.Key, Icons.Material.Filled.Folder),
+                    g.First().Path.Split('/')[0],
+                    g.Select(m => new MenuItemInfo(m.Title, "/" + m.Path)).ToArray()))
+                .ToArray();
+        }
+
+        /// <summary>Sends the user to the access denied page when their role may not open the current page.</summary>
+        private void Guard()
+        {
+            if (!Access.IsAllowed(CurrentPath))
+                Nav.NavigateTo("/access-denied", replace: true);
+        }
+
+        private void OnAccessChanged()
+        {
+            BuildGroups();
+            InvokeAsync(() =>
+            {
+                Guard();
+                StateHasChanged();
+            });
         }
 
         private async Task SignOutAsync()
         {
+            Access.Reset();
             await Auth.LogoutAsync();
             Nav.NavigateTo("/login");
         }
 
-        private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => StateHasChanged();
+        private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+        {
+            Guard();
+            StateHasChanged();
+        }
 
-        public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+        public void Dispose()
+        {
+            Nav.LocationChanged -= OnLocationChanged;
+            Access.Changed -= OnAccessChanged;
+        }
     }
 }

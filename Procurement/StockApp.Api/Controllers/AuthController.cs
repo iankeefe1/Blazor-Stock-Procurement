@@ -26,15 +26,15 @@ namespace StockApp.Api.Controllers
             string? failReason = null;
             var rehash = false;
 
-            if (user is null) failReason = "Username tidak ditemukan";
-            else if (!user.IsActive || !user.Employee.IsActive) failReason = "Akun nonaktif";
-            else if (user.LockoutEnd > DateTime.UtcNow) failReason = "Akun terkunci";
+            if (user is null) failReason = "Username not found";
+            else if (!user.IsActive || !user.Employee.IsActive) failReason = "Account inactive";
+            else if (user.LockoutEnd > DateTime.UtcNow) failReason = "Account locked";
             else
             {
                 var check = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
                 if (check == PasswordVerificationResult.Failed)
                 {
-                    failReason = "Password salah";
+                    failReason = "Wrong password";
                     user.FailedCount++;
                     if (user.FailedCount >= MaxFailed)
                     {
@@ -53,21 +53,22 @@ namespace StockApp.Api.Controllers
                 if (rehash) user.PasswordHash = hasher.HashPassword(user, request.Password);
             }
 
-            await WriteLogAsync(userName, user?.Id.ToString(), failReason);   // sekaligus menyimpan perubahan user
+            await WriteLogAsync(userName, user?.Id.ToString(), failReason);   // also saves the user changes
 
             if (failReason is not null)
             {
-                // HTTP 200 + Success=false supaya tidak muncul error merah di console browser.
+                // HTTP 200 + Success=false so no red error shows in the browser console.
                 return new LoginResponse
                 {
                     Success = false,
-                    Message = failReason == "Akun terkunci"
-                        ? "Akun terkunci sementara. Coba lagi beberapa menit lagi."
-                        : "Username atau password salah.",   // sengaja seragam, tidak membocorkan penyebab
+                    Message = failReason == "Account locked"
+                        ? "Account is temporarily locked. Try again in a few minutes."
+                        : "Username or password is incorrect.",   // deliberately the same for every cause
                 };
             }
 
-            var (token, expires) = tokens.Create(user!, RolesOf(user!));
+            var roles = await RolesOfAsync(user!);
+            var (token, expires) = tokens.Create(user!, roles);
 
             return new LoginResponse
             {
@@ -76,7 +77,7 @@ namespace StockApp.Api.Controllers
                 ExpiresAt = expires,
                 UserName = user!.UserName,
                 FullName = user.Employee.Name,
-                Roles = RolesOf(user),
+                Roles = roles,
             };
         }
 
@@ -94,13 +95,16 @@ namespace StockApp.Api.Controllers
                 Success = true,
                 UserName = user.UserName,
                 FullName = user.Employee.Name,
-                Roles = RolesOf(user),
+                Roles = await RolesOfAsync(user),
             };
         }
 
-        // Role akun = Employees.Role
-        private static string[] RolesOf(UserAuth user) =>
-            string.IsNullOrWhiteSpace(user.Employee.Role) ? [] : [user.Employee.Role];
+        // The role of the account comes from Role User (RoleUsers): one active role per employee.
+        private async Task<string[]> RolesOfAsync(UserAuth user) =>
+            await db.RoleUsers
+                .Where(r => r.EmployeeId == user.EmployeeId && r.Role.IsActive)
+                .Select(r => r.Role.Name)
+                .ToArrayAsync();
 
         private async Task WriteLogAsync(string userName, string? userId, string? failReason)
         {

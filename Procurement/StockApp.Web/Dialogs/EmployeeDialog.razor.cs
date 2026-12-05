@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using StockApp.Shared.Dtos;
+using StockApp.Web.Services.Admin.Interface;
 using StockApp.Web.Services.MasterData.Interface;
 
 namespace StockApp.Web.Dialogs
@@ -11,13 +12,14 @@ namespace StockApp.Web.Dialogs
         [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
         [Inject] private IEmployeeService EmployeeService { get; set; } = default!;
         [Inject] private IWarehouseService WarehouseService { get; set; } = default!;
+        [Inject] private IRoleService RoleService { get; set; } = default!;
 
-        /// <summary>Karyawan yang diubah. Kosong (null) berarti menambah karyawan baru.</summary>
+        /// <summary>The employee being edited. Null means adding a new employee.</summary>
         [Parameter] public EmployeeDto? Model { get; set; }
 
         private bool IsEdit => Model is not null;
 
-        // Akun hanya bisa dibuat untuk karyawan baru, atau karyawan lama yang belum punya akun.
+        // An account can only be created for a new employee, or an existing one without an account.
         private bool CanCreateAccount => !IsEdit || !Model!.HasAccount;
 
         private string nik = "";
@@ -25,11 +27,12 @@ namespace StockApp.Web.Dialogs
         private string email = "";
         private string position = "";
         private int? warehouseId;
-        private string role = "";
+        private int? roleId;
         private bool isActive = true;
         private bool createAccount;
 
         private List<WarehouseDto> warehouses = [];
+        private List<RoleDto> roles = [];
 
         private string? nikError;
         private string? nameError;
@@ -45,23 +48,26 @@ namespace StockApp.Web.Dialogs
                 email = Model.Email;
                 position = Model.Position;
                 warehouseId = Model.WarehouseId;
-                role = Model.Role;
+                roleId = Model.RoleId;
                 isActive = Model.IsActive;
             }
             else
             {
-                createAccount = true;      // karyawan baru: akun dibuat otomatis kecuali dimatikan
+                createAccount = true;      // new employee: the account is created unless switched off
             }
 
             try
             {
                 var all = await WarehouseService.GetAllAsync();
-                // gudang nonaktif tidak ditawarkan, kecuali yang sedang dipakai karyawan ini
+                // inactive warehouses are not offered, except the one this employee already uses
                 warehouses = all.Where(w => w.IsActive || w.Id == warehouseId).ToList();
+
+                var allRoles = await RoleService.GetAllAsync();
+                roles = allRoles.Where(r => r.IsActive || r.Id == roleId).ToList();
             }
             catch (HttpRequestException)
             {
-                error = "Daftar gudang tidak dapat dimuat. Tutup lalu buka lagi dialog ini.";
+                error = "The warehouse and role lists could not be loaded. Close and reopen this dialog.";
             }
         }
 
@@ -74,10 +80,10 @@ namespace StockApp.Web.Dialogs
         {
             if (saving) return;
 
-            nikError = string.IsNullOrWhiteSpace(nik) ? "NIK wajib diisi."
-                     : nik.Any(char.IsWhiteSpace) ? "NIK tidak boleh mengandung spasi."
+            nikError = string.IsNullOrWhiteSpace(nik) ? "NIK is required."
+                     : nik.Any(char.IsWhiteSpace) ? "NIK cannot contain spaces."
                      : null;
-            nameError = string.IsNullOrWhiteSpace(name) ? "Nama wajib diisi." : null;
+            nameError = string.IsNullOrWhiteSpace(name) ? "Name is required." : null;
             error = null;
             if (nikError is not null || nameError is not null) return;
 
@@ -94,7 +100,7 @@ namespace StockApp.Web.Dialogs
                     Email = email.Trim(),
                     Position = position.Trim(),
                     WarehouseId = warehouseId,
-                    Role = role.Trim(),
+                    RoleId = roleId,
                     IsActive = IsEdit ? isActive : true,
                     CreateAccount = accountRequested,
                 };
@@ -102,19 +108,19 @@ namespace StockApp.Web.Dialogs
                 if (IsEdit) await EmployeeService.UpdateAsync(dto.Id, dto);
                 else await EmployeeService.CreateAsync(dto);
 
-                var message = IsEdit ? "Change saved." : "Employee added.";
+                var message = IsEdit ? "Changes saved." : "Employee added.";
                 if (accountRequested)
-                    message += $" Login account created (username: {dto.Nik}, initial password from PASS parameter).";
+                    message += $" Login account created (username: {dto.Nik}, initial password from parameter PASS).";
 
                 MudDialog.Close(DialogResult.Ok(message));
             }
             catch (HttpRequestException)
             {
-                error = "Tidak dapat terhubung ke server.";
+                error = "Cannot connect to the server.";
             }
             catch (InvalidOperationException ex)
             {
-                error = ex.Message;      // mis. NIK sudah dipakai (409), parameter PASS kosong (400)
+                error = ex.Message;      // e.g. NIK already in use (409), parameter PASS empty (400)
             }
             finally
             {

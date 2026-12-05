@@ -1,9 +1,10 @@
-﻿using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using StockApp.Shared;
 using StockApp.Shared.Dtos;
 using StockApp.Web.Dialogs;
 using StockApp.Web.Services.Admin.Interface;
+using System.Text.RegularExpressions;
 
 namespace StockApp.Web.Pages.MasterData
 {
@@ -14,10 +15,11 @@ namespace StockApp.Web.Pages.MasterData
         [Inject] private ISnackbar Snackbar { get; set; } = default!;
         [Inject] private NavigationManager Nav { get; set; } = default!;
 
-        /// <summary>Kosong = tambah parameter baru, ada = ubah.</summary>
-        [Parameter] public int? Id { get; set; }
+        /// <summary>Empty = adding a new parameter, set = editing (opaque code of the id, see IdCodec).</summary>
+        [Parameter] public string? Token { get; set; }
+        private int? Id => IdCodec.Decode(Token);
 
-        private bool IsEdit => Id.HasValue;
+        private bool IsEdit => Token is not null;
 
         private AppParameterDto model = New();
         private List<AppParameterValueDto> values = [];
@@ -27,7 +29,7 @@ namespace StockApp.Web.Pages.MasterData
         private bool notFound;
         private int? loadedId;
 
-        // Flag seperti yang tersimpan di database. Dipakai untuk mengunci halaman.
+        // Flags as stored in the database. Used to lock the page.
         private bool loadedEditable = true, loadedAddable = true, loadedEditableChild = true;
 
         private string? error, codeError, nameError;
@@ -52,6 +54,12 @@ namespace StockApp.Web.Pages.MasterData
                 return;
             }
 
+            if (Id is null)                    // invalid or tampered code
+            {
+                notFound = true;
+                return;
+            }
+
             loading = true;
             try
             {
@@ -70,7 +78,7 @@ namespace StockApp.Web.Pages.MasterData
             }
             catch (HttpRequestException)
             {
-                error = "Tidak dapat terhubung ke server.";
+                error = "Cannot connect to the server.";
             }
             catch (InvalidOperationException ex)
             {
@@ -82,10 +90,10 @@ namespace StockApp.Web.Pages.MasterData
             }
         }
 
-        // ---- aturan flag ----
-        // IsEditable (header), IsAddable (tambah nilai), IsEditableChild (ubah nilai).
-        // Hapus (nonaktifkan / hapus nilai) hanya boleh bila ketiganya true.
-        // Kalau header terkunci, yang berlaku flag tersimpan; kalau tidak, flag di layar (API menerapkan header lebih dulu).
+        // ---- flag rules ----
+        // IsEditable (header), IsAddable (add value), IsEditableChild (edit value).
+        // Delete (deactivate / remove value) is only allowed when all three are true.
+        // When the header is locked the stored flags apply; otherwise the flags on screen apply (the API applies the header first).
 
         private bool HeaderLocked => IsEdit && !loadedEditable;
         private bool EffAddable => HeaderLocked ? loadedAddable : model.IsAddable;
@@ -96,7 +104,7 @@ namespace StockApp.Web.Pages.MasterData
         private bool CanEditValue(AppParameterValueDto v) => !IsEdit || v.Id == 0 || EffEditableChild;
         private bool CanRemoveValue(AppParameterValueDto v) => !IsEdit || v.Id == 0 || (EffEditableChild && EffAddable);
 
-        // Tidak ada yang bisa disimpan: header terkunci, tidak bisa tambah, tidak bisa ubah nilai.
+        // Nothing can be saved: header locked, cannot add, cannot edit values.
         private bool ReadOnly => HeaderLocked && !loadedAddable && !loadedEditableChild;
 
         private List<string> LockNotes
@@ -104,15 +112,15 @@ namespace StockApp.Web.Pages.MasterData
             get
             {
                 var notes = new List<string>();
-                if (!loadedEditable) notes.Add("Data parameter terkunci dan tidak bisa diubah.");
-                if (!loadedAddable) notes.Add("Nilai baru tidak bisa ditambahkan.");
-                if (!loadedEditableChild) notes.Add("Nilai yang sudah ada tidak bisa diubah.");
-                if (!(loadedEditable && loadedAddable && loadedEditableChild)) notes.Add("Parameter dan nilainya tidak bisa dihapus.");
+                if (!loadedEditable) notes.Add("The parameter is locked and cannot be changed.");
+                if (!loadedAddable) notes.Add("New values cannot be added.");
+                if (!loadedEditableChild) notes.Add("Existing values cannot be changed.");
+                if (!(loadedEditable && loadedAddable && loadedEditableChild)) notes.Add("The parameter and its values cannot be deleted.");
                 return notes;
             }
         }
 
-        // ---- tabel nilai (dialog) ----
+        // ---- values table (dialog) ----
 
         private async Task OpenValueDialogAsync(AppParameterValueDto? existing)
         {
@@ -124,7 +132,7 @@ namespace StockApp.Web.Pages.MasterData
             var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
 
             var dialog = await DialogService.ShowAsync<AppParameterValueDialog>(
-                existing is null ? "Tambah nilai" : "Ubah nilai", parameters, options);
+                existing is null ? "Add value" : "Edit value", parameters, options);
             var result = await dialog.Result;
 
             if (result is { Canceled: false, Data: AppParameterValueDto edited })
@@ -135,7 +143,7 @@ namespace StockApp.Web.Pages.MasterData
                 }
                 else
                 {
-                    existing.Value = edited.Value;      // Id tetap, supaya baris di database ikut diperbarui
+                    existing.Value = edited.Value;      // the Id stays, so the database row is updated
                     existing.Label = edited.Label;
                 }
             }
@@ -143,22 +151,22 @@ namespace StockApp.Web.Pages.MasterData
 
         private void RemoveValue(AppParameterValueDto v) => values.Remove(v);
 
-        // ---- simpan header + nilai sekaligus ----
+        // ---- save header + values together ----
 
         private async Task SaveAsync()
         {
             if (saving) return;
             error = null;
 
-            codeError = !IsEdit && string.IsNullOrWhiteSpace(model.Code) ? "Kode wajib diisi."
-                      : !IsEdit && !CodePattern.IsMatch(model.Code.Trim()) ? "Kode hanya boleh huruf dan angka, maksimal 10 karakter."
+            codeError = !IsEdit && string.IsNullOrWhiteSpace(model.Code) ? "Code is required."
+                      : !IsEdit && !CodePattern.IsMatch(model.Code.Trim()) ? "Code can only contain letters and digits, maximum 10 characters."
                       : null;
-            nameError = string.IsNullOrWhiteSpace(model.Name) ? "Nama wajib diisi." : null;
+            nameError = string.IsNullOrWhiteSpace(model.Name) ? "Name is required." : null;
             if (codeError is not null || nameError is not null) return;
 
             if (values.Count == 0)
             {
-                error = "Isi minimal satu nilai.";
+                error = "Enter at least one value.";
                 return;
             }
 
@@ -181,16 +189,16 @@ namespace StockApp.Web.Pages.MasterData
                 if (IsEdit) await ParameterService.UpdateAsync(Id!.Value, dto);
                 else await ParameterService.CreateAsync(dto);
 
-                Snackbar.Add(IsEdit ? "Perubahan disimpan." : "Parameter ditambahkan.", Severity.Success);
+                Snackbar.Add(IsEdit ? "Changes saved." : "Parameter added.", Severity.Success);
                 Nav.NavigateTo("/master/applicationparameter");
             }
             catch (HttpRequestException)
             {
-                error = "Tidak dapat terhubung ke server.";
+                error = "Cannot connect to the server.";
             }
             catch (InvalidOperationException ex)
             {
-                error = ex.Message;      // mis. kode sudah dipakai (409), nilai tidak valid (400)
+                error = ex.Message;      // e.g. code already in use (409), invalid value (400)
             }
             finally
             {

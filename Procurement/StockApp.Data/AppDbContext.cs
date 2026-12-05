@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using StockApp.Data.Entities;
+using System.Reflection.Emit;
 
 namespace StockApp.Data
 {
@@ -19,9 +20,19 @@ namespace StockApp.Data
 
         public DbSet<Item> Items => Set<Item>();
 
+        public DbSet<Role> Roles => Set<Role>();
+
+        public DbSet<Menu> Menus => Set<Menu>();
+
+        public DbSet<RoleUser> RoleUsers => Set<RoleUser>();
+
+        public DbSet<RoleMenu> RoleMenus => Set<RoleMenu>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            #region auth
 
             builder.Entity<UserAuth>(e =>
             {
@@ -34,6 +45,18 @@ namespace StockApp.Data
                  .OnDelete(DeleteBehavior.Restrict);
             });
 
+            #endregion
+
+            #region admin
+
+            builder.Entity<RoleMenu>(e =>
+            {
+                e.ToTable("RoleMenus");
+                e.HasKey(x => new { x.RoleId, x.MenuId });
+                e.HasOne(x => x.Role).WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Menu).WithMany().HasForeignKey(x => x.MenuId).OnDelete(DeleteBehavior.Cascade);
+            });
+
             builder.Entity<LoginLog>(e =>
             {
                 e.Property(x => x.UserName).HasMaxLength(256);
@@ -43,6 +66,29 @@ namespace StockApp.Data
                 e.HasIndex(x => x.CreatedAt);
             });
 
+            builder.Entity<Role>(e =>
+            {
+                e.ToTable("Roles");
+                e.Property(x => x.Name).HasMaxLength(50).IsRequired();
+                e.Property(x => x.Description).HasMaxLength(300);
+                e.HasIndex(x => x.Name).IsUnique();
+            });
+
+            builder.Entity<Menu>(e =>
+            {
+                e.ToTable("Menus");
+                e.Property(x => x.Path).HasMaxLength(100).IsRequired();
+                e.Property(x => x.Title).HasMaxLength(100).IsRequired();
+                e.Property(x => x.Description).HasMaxLength(300);
+                e.Property(x => x.Icon).HasMaxLength(30);
+                e.Property(x => x.GroupName).HasMaxLength(50).IsRequired();
+                e.HasIndex(x => x.Path).IsUnique();
+            });
+
+            #endregion
+
+            #region master data
+
             builder.Entity<Employee>(e =>
             {
                 e.Property(x => x.Nik).HasMaxLength(30);
@@ -50,7 +96,6 @@ namespace StockApp.Data
                 e.Property(x => x.Email).HasMaxLength(150);
                 e.Property(x => x.Position).HasMaxLength(100);
                 e.HasOne(x => x.Warehouse).WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Restrict);
-                e.Property(x => x.Role).HasMaxLength(50);
                 e.HasIndex(x => x.Nik).IsUnique();
             });
 
@@ -85,6 +130,8 @@ namespace StockApp.Data
                 e.HasIndex(x => x.Code).IsUnique();
                 e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             });
+
+            #endregion
         }
 
         // Mengisi CreatedAt / UpdatedAt otomatis untuk semua data master.

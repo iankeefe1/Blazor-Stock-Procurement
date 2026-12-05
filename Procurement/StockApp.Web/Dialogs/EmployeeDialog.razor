@@ -3,7 +3,7 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">@(IsEdit ? "Edit Employee" : "Add Employee")</MudText>
+        <MudText Typo="Typo.h6">@(IsEdit ? "Edit employee" : "Add employee")</MudText>
     </TitleContent>
 
     <DialogContent>
@@ -12,9 +12,9 @@
             <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
         }
 
-        <MudTextField @bind-Value="nik" Label="Code" MaxLength="30" Required="true"
+        <MudTextField @bind-Value="nik" Label="NIK" MaxLength="30" Required="true"
                       Disabled="IsEdit"
-                      HelperText="@(IsEdit ? "Code cannot be changed." : "Also used as login username.")"
+                      HelperText="@(IsEdit ? "The NIK cannot be changed." : "Also used as the login username.")"
                       Error="@(nikError is not null)" ErrorText="@nikError"
                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
                       OnKeyDown="OnKeyDown" />
@@ -40,10 +40,14 @@
             }
         </MudSelect>
 
-        <MudTextField @bind-Value="role" Label="Role" MaxLength="50"
-                      HelperText="Sementara teks bebas, mis. Administrator. Nantinya diganti pilihan dari halaman Role."
-                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
-                      OnKeyDown="OnKeyDown" />
+        <MudSelect T="int?" @bind-Value="roleId" Label="Role" Clearable="true"
+                   HelperText="Roles are managed on the Role page. An employee has one role."
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3">
+            @foreach (var r in roles)
+            {
+                <MudSelectItem T="int?" Value="@((int?)r.Id)">@r.Name</MudSelectItem>
+            }
+        </MudSelect>
 
         @if (IsEdit)
         {
@@ -54,15 +58,15 @@
         @if (CanCreateAccount)
         {
             <MudDivider Class="my-3" />
-            <MudSwitch T="bool" @bind-Value="createAccount" Color="Color.Primary" Label="Buat akun login" />
+            <MudSwitch T="bool" @bind-Value="createAccount" Color="Color.Primary" Label="Create login account" />
             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                Username = Code. The default password will be taken from the PASS parameter (Application Parameters page).
+                Username = NIK. The initial password comes from parameter PASS (Application Parameter page).
             </MudText>
         }
         else if (IsEdit)
         {
             <MudText Typo="Typo.caption" Color="Color.Secondary">
-                Login account already exists (username: @(Model!.UserName)).
+                A login account already exists (username: @(Model!.UserName)).
             </MudText>
         }
     </DialogContent>

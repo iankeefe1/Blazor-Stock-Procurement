@@ -1,0 +1,12 @@
+﻿@page "/access-denied"
+
+<PageTitle>Access denied · StockApp</PageTitle>
+
+<MudPaper Outlined="true" Elevation="0" Class="pa-8 d-flex flex-column align-center">
+    <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" Class="mb-3" />
+    <MudText Typo="Typo.h6" Class="mb-1">Access denied</MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+        Your role does not have access to this page. Ask an Administrator if you need it.
+    </MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/">Back to dashboard</MudButton>
+</MudPaper>

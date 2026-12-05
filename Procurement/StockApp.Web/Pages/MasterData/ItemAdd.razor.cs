@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using MudBlazor;
+using StockApp.Shared;
 using StockApp.Shared.Dtos;
 using StockApp.Web.Services.Admin.Interface;
 using StockApp.Web.Services.MasterData.Interface;
@@ -16,9 +17,10 @@ namespace StockApp.Web.Pages.MasterData
         [Inject] private NavigationManager Nav { get; set; } = default!;
 
         /// <summary>Empty = add a new product, set = edit.</summary>
-        [Parameter] public int? Id { get; set; }
+        [Parameter] public string? Token { get; set; }
+        private int? Id => IdCodec.Decode(Token);
 
-        private bool IsEdit => Id.HasValue;
+        private bool IsEdit => Token is not null;
 
         private const int DefaultMaxMb = 10;
 
@@ -69,6 +71,13 @@ namespace StockApp.Web.Pages.MasterData
 
                 if (IsEdit)
                 {
+                    if (IsEdit && Id is null)          // invalid or tampered code
+                    {
+                        notFound = true;
+                        return;
+                    }
+
+
                     var found = await ItemService.GetByIdAsync(Id!.Value);
                     if (found is null)
                     {
@@ -275,7 +284,7 @@ namespace StockApp.Web.Pages.MasterData
                 if (imageProblem is not null)
                 {
                     Snackbar.Add($"Product saved, but the picture failed: {imageProblem}", Severity.Warning);
-                    if (!IsEdit) Nav.NavigateTo($"/master/product/edit/{itemId}");   // retry the picture from the edit page
+                    if (!IsEdit) Nav.NavigateTo($"/master/product/edit/{IdCodec.Encode(itemId)}");   // retry the picture from the edit page
                     return;
                 }
 

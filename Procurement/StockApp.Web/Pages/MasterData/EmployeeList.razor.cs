@@ -31,11 +31,11 @@ namespace StockApp.Web.Pages.MasterData
             get
             {
                 if (fNik.IsActive) yield return (fNik, fNik.Describe("NIK"));
-                if (fName.IsActive) yield return (fName, fName.Describe("Nama"));
-                if (fPosition.IsActive) yield return (fPosition, fPosition.Describe("Posisi"));
-                if (fWarehouse.IsActive) yield return (fWarehouse, fWarehouse.Describe("Gudang"));
+                if (fName.IsActive) yield return (fName, fName.Describe("Name"));
+                if (fPosition.IsActive) yield return (fPosition, fPosition.Describe("Position"));
+                if (fWarehouse.IsActive) yield return (fWarehouse, fWarehouse.Describe("Warehouse"));
                 if (fRole.IsActive) yield return (fRole, fRole.Describe("Role"));
-                if (fActive.IsActive) yield return (fActive, fActive.Describe("Status", "Aktif", "Nonaktif"));
+                if (fActive.IsActive) yield return (fActive, fActive.Describe("Status", "Active", "Inactive"));
             }
         }
 
@@ -78,7 +78,7 @@ namespace StockApp.Web.Pages.MasterData
             }
             catch (HttpRequestException)
             {
-                error = "Tidak dapat terhubung ke server.";
+                error = "Cannot connect to the server.";
             }
             catch (InvalidOperationException ex)
             {
@@ -86,7 +86,7 @@ namespace StockApp.Web.Pages.MasterData
             }
             catch (Exception)
             {
-                error = "Gagal memuat data karyawan.";
+                error = "Failed to load employees.";
             }
             finally
             {
@@ -117,19 +117,19 @@ namespace StockApp.Web.Pages.MasterData
             await OnFilterChanged();
         }
 
-        /// <summary>model = null berarti tambah karyawan baru.</summary>
+        /// <summary>model = null means adding a new employee.</summary>
         private async Task OpenDialogAsync(EmployeeDto? model)
         {
             var parameters = new DialogParameters<EmployeeDialog> { { x => x.Model, model } };
             var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
 
             var dialog = await DialogService.ShowAsync<EmployeeDialog>(
-                model is null ? "Add Employee" : "Edit Employee", parameters, options);
+                model is null ? "Add employee" : "Edit employee", parameters, options);
             var result = await dialog.Result;
 
             if (result is { Canceled: false })
             {
-                Snackbar.Add(result.Data as string ?? "Data disimpan.", Severity.Success);
+                Snackbar.Add(result.Data as string ?? "Saved.", Severity.Success);
                 await table.ReloadServerData();
             }
         }
@@ -137,23 +137,23 @@ namespace StockApp.Web.Pages.MasterData
         private async Task DeleteAsync(EmployeeDto employee)
         {
             var confirmed = await DialogService.ShowMessageBoxAsync(
-                "Nonaktifkan karyawan",
-                $"{employee.Nik} - {employee.Name} akan dinonaktifkan dan tidak bisa login. " +
-                "Data tetap tersimpan dan bisa diaktifkan lagi lewat tombol Ubah.",
-                yesText: "Nonaktifkan",
-                cancelText: "Batal");
+                "Deactivate employee",
+                $"{employee.Nik} - {employee.Name} will be deactivated and cannot sign in. " +
+                "The data is kept and can be reactivated with the Edit button.",
+                yesText: "Deactivate",
+                cancelText: "Cancel");
 
             if (confirmed != true) return;
 
             try
             {
                 await EmployeeService.DeleteAsync(employee.Id);
-                Snackbar.Add("Karyawan dinonaktifkan.", Severity.Success);
+                Snackbar.Add("Employee deactivated.", Severity.Success);
                 await table.ReloadServerData();
             }
             catch (HttpRequestException)
             {
-                Snackbar.Add("Tidak dapat terhubung ke server.", Severity.Error);
+                Snackbar.Add("Cannot connect to the server.", Severity.Error);
             }
             catch (InvalidOperationException ex)
             {

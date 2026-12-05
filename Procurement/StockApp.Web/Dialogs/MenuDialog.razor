@@ -1,0 +1,33 @@
+﻿@namespace StockApp.Web.Dialogs
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Edit page</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
+        }
+
+        <MudTextField Value="@("/" + Model.Path)" Label="Path" Disabled="true"
+                      HelperText="The path cannot be changed."
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+
+        <MudTextField @bind-Value="title" Label="Page name" MaxLength="100" Required="true"
+                      Error="@(titleError is not null)" ErrorText="@titleError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+
+        <MudTextField @bind-Value="description" Label="Description" MaxLength="300" Lines="3" AutoGrow="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="saving">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
+            @(saving ? "Saving..." : "Save")
+        </MudButton>
+    </DialogActions>
+</MudDialog>

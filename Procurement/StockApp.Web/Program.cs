@@ -36,13 +36,18 @@ builder.Services.AddScoped(sp =>
 
 #region services scope
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<IPageInfoService, PageInfoService>();
+builder.Services.AddScoped<IPageInfoService, ApiPageInfoService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 builder.Services.AddScoped<IWarehouseService, WarehouseService>();
 builder.Services.AddScoped<IAppParameterService, AppParameterService>();
 builder.Services.AddScoped<ISupplierService, SupplierService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IItemService, ItemService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<IMenuService, MenuService>();
+builder.Services.AddScoped<IRoleUserService, RoleUserService>();
+builder.Services.AddScoped<IRoleMenuService, RoleMenuService>();
+builder.Services.AddScoped<AccessService>();
 #endregion
 
 await builder.Build().RunAsync();

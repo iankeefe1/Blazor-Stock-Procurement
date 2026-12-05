@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
+using StockApp.Shared;
 using StockApp.Shared.Dtos;
 using StockApp.Shared.Dtos.Query;
 using StockApp.Web.Components.Filters;
@@ -119,7 +120,7 @@ namespace StockApp.Web.Pages.MasterData
         }
 
         private void GoToAdd() => Nav.NavigateTo("/master/product/add");
-        private void GoToEdit(ItemDto item) => Nav.NavigateTo($"/master/product/edit/{item.Id}");
+        private void GoToEdit(ItemDto item) => Nav.NavigateTo($"/master/product/edit/{IdCodec.Encode(item.Id)}");
 
         /// <summary>Downloads the product picture with its original file name.</summary>
         private async Task DownloadImageAsync(ItemDto item)
