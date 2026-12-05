@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using StockApp.Shared;
 using StockApp.Shared.Dtos;
 using StockApp.Shared.Dtos.Query;
 using StockApp.Web.Components.Filters;
@@ -117,7 +118,7 @@ namespace StockApp.Web.Pages.MasterData
         }
 
         private void GoToAdd() => Nav.NavigateTo("/master/applicationparameter/add");
-        private void GoToEdit(AppParameterDto p) => Nav.NavigateTo($"/master/applicationparameter/edit/{p.Id}");
+        private void GoToEdit(AppParameterDto p) => Nav.NavigateTo($"/master/applicationparameter/edit/{IdCodec.Encode(p.Id)}");
 
         private async Task DeleteAsync(AppParameterDto p)
         {

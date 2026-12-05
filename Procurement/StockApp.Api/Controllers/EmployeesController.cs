@@ -17,11 +17,13 @@ namespace StockApp.Api.Controllers
     [Route("api/employees")]
     public class EmployeesController(AppDbContext db, IPasswordHasher<UserAuth> hasher) : ControllerBase
     {
-        // Role yang boleh menambah, mengubah, dan menonaktifkan karyawan. Samakan dengan isi Employees.Role.
+        // Role allowed to add, change and deactivate employees (name of the built-in role on the Role page).
         private const string EditRole = "Administrator";
 
-        // Kode parameter yang berisi password awal akun baru.
+        // Code of the parameter that holds the initial password of new accounts.
         private const string DefaultPasswordCode = "PASS";
+
+        private const string AdministratorRole = "Administrator";
 
         private static readonly Dictionary<string, FilterField<Employee>> FilterColumns =
             new(StringComparer.OrdinalIgnoreCase)
@@ -31,7 +33,7 @@ namespace StockApp.Api.Controllers
                 ["email"] = FilterFields.Text<Employee>(x => x.Email),
                 ["position"] = FilterFields.Text<Employee>(x => x.Position),
                 ["warehouse"] = FilterFields.Text<Employee>(x => x.Warehouse!.Name),
-                ["role"] = FilterFields.Text<Employee>(x => x.Role),
+                ["role"] = FilterFields.Text<Employee>(x => x.RoleUser!.Role.Name),
                 ["isActive"] = FilterFields.Bool<Employee>(x => x.IsActive),
             };
 
@@ -44,14 +46,14 @@ namespace StockApp.Api.Controllers
             Position = e.Position,
             WarehouseId = e.WarehouseId,
             WarehouseName = e.Warehouse != null ? e.Warehouse.Name : null,
-            Role = e.Role,
+            RoleId = e.RoleUser != null ? e.RoleUser.RoleId : (int?)null,
+            RoleName = e.RoleUser != null ? e.RoleUser.Role.Name : null,
             IsActive = e.IsActive,
             HasAccount = db.UserAuths.Any(u => u.EmployeeId == e.Id),
             UserName = db.UserAuths.Where(u => u.EmployeeId == e.Id).Select(u => u.UserName).FirstOrDefault(),
         };
 
-        #region api endpoints
-        /// <summary>Daftar dengan filter per kolom dan paging, diproses di SQL.</summary>
+        /// <summary>List with per-column filters and paging, processed in SQL.</summary>
         [HttpPost("search")]
         public async Task<ActionResult<PagedResult<EmployeeDto>>> Search(PagedRequest request)
         {
@@ -101,7 +103,7 @@ namespace StockApp.Api.Controllers
 
             var nik = dto.Nik.Trim();
             if (await db.Employees.AnyAsync(e => e.Nik == nik))
-                return Conflict(new { message = $"NIK {nik} sudah dipakai." });
+                return Conflict(new { message = $"NIK {nik} is already in use." });
 
             var employee = new Employee
             {
@@ -110,9 +112,10 @@ namespace StockApp.Api.Controllers
                 Email = (dto.Email ?? "").Trim(),
                 Position = (dto.Position ?? "").Trim(),
                 WarehouseId = dto.WarehouseId,
-                Role = (dto.Role ?? "").Trim(),
                 IsActive = true,
             };
+            if (dto.RoleId is int newRoleId)
+                employee.RoleUser = new RoleUser { RoleId = newRoleId, IsActive = true };
             db.Employees.Add(employee);
 
             if (dto.CreateAccount)
@@ -121,14 +124,14 @@ namespace StockApp.Api.Controllers
                 if (accountError is not null) return accountError is ObjectResult r ? new ObjectResult(r.Value) { StatusCode = r.StatusCode } : StatusCode(500);
             }
 
-            // Karyawan dan akun disimpan sekaligus: keduanya berhasil, atau keduanya batal.
+            // Employee, account and role are saved together: all succeed or none.
             try
             {
                 await db.SaveChangesAsync();
             }
             catch (DbUpdateException)
             {
-                return Conflict(new { message = "Data tidak bisa disimpan. Pastikan NIK dan username belum dipakai." });
+                return Conflict(new { message = "Data could not be saved. Make sure the NIK and username are not already in use." });
             }
 
             var saved = await db.Employees.AsNoTracking().Where(e => e.Id == employee.Id).Select(ToDto).FirstAsync();
@@ -139,24 +142,26 @@ namespace StockApp.Api.Controllers
         [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Update(int id, EmployeeDto dto)
         {
-            var employee = await db.Employees.FirstOrDefaultAsync(e => e.Id == id);
+            var employee = await db.Employees.Include(e => e.RoleUser).ThenInclude(r => r!.Role).FirstOrDefaultAsync(e => e.Id == id);
             if (employee is null) return NotFound();
 
             var error = await ValidateAsync(dto, isNew: false);
             if (error is not null) return BadRequest(new { message = error });
 
             if (employee.IsActive && !dto.IsActive && await IsSelfAsync(id))
-                return BadRequest(new { message = "Tidak bisa menonaktifkan karyawan yang sedang dipakai untuk login." });
+                return BadRequest(new { message = "You cannot deactivate the employee you are signed in as." });
 
-            // NIK tidak diubah (dipakai sebagai username).
+            // The NIK is not changed (it is the username).
             employee.Name = dto.Name.Trim();
             employee.Email = (dto.Email ?? "").Trim();
             employee.Position = (dto.Position ?? "").Trim();
             employee.WarehouseId = dto.WarehouseId;
-            employee.Role = (dto.Role ?? "").Trim();
             employee.IsActive = dto.IsActive;
 
-            // Karyawan lama yang belum punya akun juga bisa dibuatkan di sini.
+            var roleError = await ApplyRoleAsync(employee, dto.RoleId);
+            if (roleError is not null) return BadRequest(new { message = roleError });
+
+            // An existing employee without an account can also get one here.
             if (dto.CreateAccount && !await db.UserAuths.AnyAsync(u => u.EmployeeId == id))
             {
                 var accountError = await AddAccountAsync(employee);
@@ -169,13 +174,13 @@ namespace StockApp.Api.Controllers
             }
             catch (DbUpdateException)
             {
-                return Conflict(new { message = "Data tidak bisa disimpan. Pastikan username belum dipakai." });
+                return Conflict(new { message = "Data could not be saved. Make sure the username is not already in use." });
             }
 
             return NoContent();
         }
 
-        /// <summary>Dinonaktifkan, bukan dihapus. Karyawan nonaktif otomatis tidak bisa login.</summary>
+        /// <summary>Deactivated, not deleted. An inactive employee cannot sign in.</summary>
         [HttpDelete("delete/{id:int}")]
         [Authorize(Roles = EditRole)]
         public async Task<IActionResult> Delete(int id)
@@ -184,52 +189,87 @@ namespace StockApp.Api.Controllers
             if (employee is null) return NotFound();
 
             if (await IsSelfAsync(id))
-                return BadRequest(new { message = "Tidak bisa menonaktifkan karyawan yang sedang dipakai untuk login." });
+                return BadRequest(new { message = "You cannot deactivate the employee you are signed in as." });
+
+            if (await IsLastAdministratorAsync(id))
+                return BadRequest(new { message = "At least one active Administrator is required." });
 
             employee.IsActive = false;
             await db.SaveChangesAsync();
             return NoContent();
         }
 
-#endregion
-
-        #region helper
-
         // ---------------- helper ----------------
-
 
         private async Task<string?> ValidateAsync(EmployeeDto dto, bool isNew)
         {
             if (isNew)
             {
                 var nik = (dto.Nik ?? "").Trim();
-                if (nik.Length == 0) return "NIK wajib diisi.";
-                if (nik.Length > 30) return "NIK terlalu panjang (maksimal 30 karakter).";
-                if (nik.Any(char.IsWhiteSpace)) return "NIK tidak boleh mengandung spasi.";
+                if (nik.Length == 0) return "NIK is required.";
+                if (nik.Length > 30) return "NIK is too long (maximum 30 characters).";
+                if (nik.Any(char.IsWhiteSpace)) return "NIK cannot contain spaces.";
             }
 
-            if (string.IsNullOrWhiteSpace(dto.Name)) return "Nama wajib diisi.";
-            if (dto.Name.Trim().Length > 150) return "Nama terlalu panjang (maksimal 150 karakter).";
+            if (string.IsNullOrWhiteSpace(dto.Name)) return "Name is required.";
+            if (dto.Name.Trim().Length > 150) return "Name is too long (maximum 150 characters).";
 
             var email = (dto.Email ?? "").Trim();
-            if (email.Length > 150) return "Email terlalu panjang (maksimal 150 karakter).";
-            if (email.Length > 0 && !new EmailAddressAttribute().IsValid(email)) return "Format email tidak valid.";
+            if (email.Length > 150) return "Email is too long (maximum 150 characters).";
+            if (email.Length > 0 && !new EmailAddressAttribute().IsValid(email)) return "Email format is not valid.";
 
-            if ((dto.Position ?? "").Trim().Length > 100) return "Posisi terlalu panjang (maksimal 100 karakter).";
-            if ((dto.Role ?? "").Trim().Length > 50) return "Role terlalu panjang (maksimal 50 karakter).";
+            if ((dto.Position ?? "").Trim().Length > 100) return "Position is too long (maximum 100 characters).";
 
             if (dto.WarehouseId is int wid && !await db.Warehouses.AnyAsync(w => w.Id == wid))
-                return "Gudang tidak ditemukan.";
+                return "Warehouse not found.";
+
+            if (dto.RoleId is int rid && !await db.Roles.AnyAsync(r => r.Id == rid && r.IsActive))
+                return "Role not found or inactive.";
 
             return null;
         }
 
-        /// <summary>Menyiapkan akun login (belum disimpan). Mengembalikan hasil error, atau null kalau siap.</summary>
+        /// <summary>Sets, changes or clears the role of the employee (not saved yet). Returns an error, or null.</summary>
+        private async Task<string?> ApplyRoleAsync(Employee employee, int? roleId)
+        {
+            var current = employee.RoleUser;
+            if (current?.RoleId == roleId) return null;
+
+            // Taking the Administrator role away from the last active administrator is not allowed.
+            if (current?.Role.Name == AdministratorRole && await IsLastAdministratorAsync(employee.Id))
+                return "At least one active Administrator is required.";
+
+            if (roleId is null)
+            {
+                if (current is not null) db.RoleUsers.Remove(current);
+            }
+            else if (current is null)
+            {
+                employee.RoleUser = new RoleUser { RoleId = roleId.Value, IsActive = true };
+            }
+            else
+            {
+                current.RoleId = roleId.Value;
+                current.UpdatedAt = DateTime.UtcNow;
+            }
+            return null;
+        }
+
+        /// <summary>True when this employee is the only active administrator.</summary>
+        private async Task<bool> IsLastAdministratorAsync(int employeeId)
+        {
+            var isAdmin = await db.RoleUsers.AnyAsync(r => r.EmployeeId == employeeId && r.Role.Name == AdministratorRole);
+            if (!isAdmin) return false;
+            return !await db.RoleUsers.AnyAsync(r =>
+                r.Role.Name == AdministratorRole && r.Employee.IsActive && r.EmployeeId != employeeId);
+        }
+
+        /// <summary>Prepares the login account (not saved yet). Returns an error result, or null when ready.</summary>
         private async Task<IActionResult?> AddAccountAsync(Employee employee)
         {
             var userName = employee.Nik;
             if (await db.UserAuths.AnyAsync(u => u.UserName == userName))
-                return Conflict(new { message = $"Username {userName} sudah dipakai akun lain." });
+                return Conflict(new { message = $"Username {userName} is already used by another account." });
 
             var password = await db.AppParameterValues
                 .Where(v => v.IsActive && v.Parameter.IsActive && v.Parameter.Code == DefaultPasswordCode)
@@ -238,7 +278,7 @@ namespace StockApp.Api.Controllers
                 .FirstOrDefaultAsync();
 
             if (string.IsNullOrEmpty(password))
-                return BadRequest(new { message = $"Parameter {DefaultPasswordCode} (password awal) belum diisi, akun belum bisa dibuat." });
+                return BadRequest(new { message = $"Parameter {DefaultPasswordCode} (initial password) is empty, so the account cannot be created." });
 
             var account = new UserAuth
             {
@@ -251,13 +291,11 @@ namespace StockApp.Api.Controllers
             return null;
         }
 
-        /// <summary>Apakah karyawan ini adalah akun yang sedang dipakai login.</summary>
+        /// <summary>Is this employee the account that is signed in right now?</summary>
         private async Task<bool> IsSelfAsync(int employeeId)
         {
             if (!int.TryParse(User.FindFirst("sub")?.Value, out var userId)) return false;
             return await db.UserAuths.AnyAsync(u => u.Id == userId && u.EmployeeId == employeeId);
         }
-
-        #endregion
     }
 }

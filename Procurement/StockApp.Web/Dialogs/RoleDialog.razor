@@ -1,0 +1,37 @@
+﻿@namespace StockApp.Web.Dialogs
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(IsEdit ? "Edit role" : "Add role")</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
+        }
+
+        <MudTextField @bind-Value="name" Label="Name" MaxLength="50" Required="true" Disabled="BuiltIn"
+                      HelperText="@(BuiltIn ? "The Administrator role cannot be renamed." : null)"
+                      Error="@(nameError is not null)" ErrorText="@nameError"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3"
+                      OnKeyDown="OnKeyDown" />
+
+        <MudTextField @bind-Value="description" Label="Description" MaxLength="300" Lines="3" AutoGrow="true"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" />
+
+        @if (IsEdit && !BuiltIn)
+        {
+            <MudSwitch T="bool" @bind-Value="isActive" Color="Color.Success"
+                       Label="@(isActive ? "Active" : "Inactive")" />
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="saving">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="saving">
+            @(saving ? "Saving..." : "Save")
+        </MudButton>
+    </DialogActions>
+</MudDialog>

@@ -1,0 +1,84 @@
+﻿@page "/admin/role-user"
+@using StockApp.Shared.Dtos
+@using StockApp.Web.Components.Filters
+@using StockApp.Web.Dialogs
+
+<PageTitle>Role User · StockApp</PageTitle>
+
+<PageHeader PageKey="admin/role-user" />
+
+@if (error is not null)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        @error
+        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small"
+                   Class="ml-2" OnClick="OnFilterChanged">Retry</MudButton>
+    </MudAlert>
+}
+
+@if (rolesLoaded)
+{
+    <MudPaper Outlined="true" Elevation="0" Class="pa-2">
+        <MudTable T="RoleUserDto"
+        @ref="table"
+        ServerData="LoadServerData"
+        Loading="loading"
+        LoadingProgressColor="Color.Primary"
+        Hover="true"
+        Dense="true"
+        Elevation="0"
+        RowsPerPage="10">
+            <ToolBarContent>
+                <MudSelect T="int" Value="roleId" ValueChanged="OnRoleChanged" Label="Role"
+                Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 240px;" Class="mr-4">
+                    @foreach (var r in roles)
+                    {
+                        <MudSelectItem T="int" Value="@r.Id">@r.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <div class="d-flex align-center flex-wrap" style="gap: 6px;">
+                    @foreach (var f in ActiveFilters)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                        OnClose="@(() => ClearFilter(f.State))">@f.Text</MudChip>
+                    }
+                    @if (AnyFilter)
+                    {
+                        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="ClearAll">Clear all filters</MudButton>
+                    }
+                </div>
+                <MudSpacer />
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mr-4">
+                    @(AnyFilter ? $"{totalCount} users match" : $"{totalCount} users")
+                </MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                StartIcon="@Icons.Material.Filled.Add" Disabled="@(roleId == 0)"
+                OnClick="OpenDialogAsync">Add users</MudButton>
+            </ToolBarContent>
+            <HeaderContent>
+                <MudTh><ColumnFilter Title="NIK" State="fNik" OnChanged="OnFilterChanged" /></MudTh>
+                <MudTh><ColumnFilter Title="Name" State="fName" OnChanged="OnFilterChanged" /></MudTh>
+                <MudTh><ColumnFilter Title="Position" State="fPosition" OnChanged="OnFilterChanged" /></MudTh>
+                <MudTh Style="width: 80px; text-align: right;">Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="NIK">@context.Nik</MudTd>
+                <MudTd DataLabel="Name">@context.Name</MudTd>
+                <MudTd DataLabel="Position">@(string.IsNullOrWhiteSpace(context.Position) ? "-" : context.Position)</MudTd>
+                <MudTd DataLabel="Actions" Style="text-align: right; white-space: nowrap;">
+                    <MudIconButton Icon="@Icons.Material.Filled.PersonRemove" Size="Size.Small" Color="Color.Error"
+                    title="Remove from role"
+                    OnClick="@(() => RemoveAsync(context))" />
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">
+                    @(loading ? "" : AnyFilter ? "No users match the filters." : "No users in this role yet.")
+                </MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <MudTablePager />
+            </PagerContent>
+        </MudTable>
+    </MudPaper>
+}

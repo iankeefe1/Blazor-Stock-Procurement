@@ -20,21 +20,24 @@ namespace StockApp.Shared.Dtos
 
         public int? WarehouseId { get; set; }
 
-        /// <summary>Hanya keluaran (nama gudang).</summary>
+        /// <summary>Output only (warehouse name).</summary>
         public string? WarehouseName { get; set; }
 
-        [StringLength(50)]
-        public string Role { get; set; } = "";
+        /// <summary>Input: the role of the employee (null = no role). Choose it from the Role page.</summary>
+        public int? RoleId { get; set; }
+
+        /// <summary>Output only (role name).</summary>
+        public string? RoleName { get; set; }
 
         public bool IsActive { get; set; } = true;
 
-        /// <summary>Hanya keluaran: karyawan ini sudah punya akun login.</summary>
+        /// <summary>Output only: this employee already has a login account.</summary>
         public bool HasAccount { get; set; }
 
-        /// <summary>Hanya keluaran: username akun (sama dengan NIK).</summary>
+        /// <summary>Output only: account username (same as the NIK).</summary>
         public string? UserName { get; set; }
 
-        /// <summary>Masukan: buat akun login (username = NIK, password awal dari parameter PASS). Diabaikan kalau akun sudah ada.</summary>
+        /// <summary>Input: create a login account (username = NIK, initial password from parameter PASS). Ignored when the account already exists.</summary>
         public bool CreateAccount { get; set; }
     }
 }

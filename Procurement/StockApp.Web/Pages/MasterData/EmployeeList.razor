@@ -12,7 +12,7 @@
     <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
         @error
         <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small"
-                   Class="ml-2" OnClick="OnFilterChanged">Coba lagi</MudButton>
+                   Class="ml-2" OnClick="OnFilterChanged">Retry</MudButton>
     </MudAlert>
 }
 
@@ -35,63 +35,63 @@
                 }
                 @if (AnyFilter)
                 {
-                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="ClearAll">Hapus semua filter</MudButton>
+                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="ClearAll">Clear all filters</MudButton>
                 }
             </div>
             <MudSpacer />
             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mr-4">
-                @(AnyFilter ? $"{totalCount} karyawan cocok" : $"{totalCount} karyawan")
+                @(AnyFilter ? $"{totalCount} employees match" : $"{totalCount} employees")
             </MudText>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                        StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="@(() => OpenDialogAsync(null))">Add Employee</MudButton>
+                       OnClick="@(() => OpenDialogAsync(null))">Add employee</MudButton>
         </ToolBarContent>
         <HeaderContent>
-            <MudTh><ColumnFilter Title="Code" State="fNik" OnChanged="OnFilterChanged" /></MudTh>
+            <MudTh><ColumnFilter Title="NIK" State="fNik" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh><ColumnFilter Title="Name" State="fName" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh><ColumnFilter Title="Position" State="fPosition" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh><ColumnFilter Title="Warehouse" State="fWarehouse" OnChanged="OnFilterChanged" /></MudTh>
             <MudTh><ColumnFilter Title="Role" State="fRole" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh>Login Account</MudTh>
+            <MudTh>Login account</MudTh>
             <MudTh><ColumnFilter Title="Status" State="fActive" TrueLabel="Active" FalseLabel="Inactive" OnChanged="OnFilterChanged" /></MudTh>
-            <MudTh Style="width: 110px; text-align: right;">Aksi</MudTh>
+            <MudTh Style="width: 110px; text-align: right;">Actions</MudTh>
         </HeaderContent>
         <RowTemplate>
-            <MudTd DataLabel="Code">@context.Nik</MudTd>
+            <MudTd DataLabel="NIK">@context.Nik</MudTd>
             <MudTd DataLabel="Name">@context.Name</MudTd>
             <MudTd DataLabel="Position">@(string.IsNullOrWhiteSpace(context.Position) ? "-" : context.Position)</MudTd>
             <MudTd DataLabel="Warehouse">@(context.WarehouseName ?? "-")</MudTd>
-            <MudTd DataLabel="Role">@(string.IsNullOrWhiteSpace(context.Role) ? "-" : context.Role)</MudTd>
-            <MudTd DataLabel="Login Account">
+            <MudTd DataLabel="Role">@(string.IsNullOrWhiteSpace(context.RoleName) ? "-" : context.RoleName)</MudTd>
+            <MudTd DataLabel="Login account">
                 @if (context.HasAccount)
                 {
                     <MudTooltip Text="@($"Username: {context.UserName}")">
-                        <MudChip T="string" Size="Size.Small" Color="Color.Info">Ada</MudChip>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Info">Yes</MudChip>
                     </MudTooltip>
                 }
                 else
                 {
-                    <MudChip T="string" Size="Size.Small" Color="Color.Default">Belum</MudChip>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Default">No</MudChip>
                 }
             </MudTd>
             <MudTd DataLabel="Status">
                 <MudChip T="string" Size="Size.Small"
                          Color="@(context.IsActive ? Color.Success : Color.Default)">
-                    @(context.IsActive ? "Aktif" : "Nonaktif")
+                    @(context.IsActive ? "Active" : "Inactive")
                 </MudChip>
             </MudTd>
-            <MudTd DataLabel="Aksi" Style="text-align: right; white-space: nowrap;">
-                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Ubah"
+            <MudTd DataLabel="Actions" Style="text-align: right; white-space: nowrap;">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" title="Edit"
                                OnClick="@(() => OpenDialogAsync(context))" />
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                               title="Nonaktifkan"
+                               title="Deactivate"
                                Disabled="@(!context.IsActive)"
                                OnClick="@(() => DeleteAsync(context))" />
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
             <MudText Typo="Typo.body2" Color="Color.Secondary" Class="pa-4">
-                @(loading ? "" : AnyFilter ? "Tidak ada karyawan yang cocok dengan filter." : "Belum ada data karyawan.")
+                @(loading ? "" : AnyFilter ? "No employees match the filters." : "No employees yet.")
             </MudText>
         </NoRecordsContent>
         <PagerContent>
