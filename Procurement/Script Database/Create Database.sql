@@ -422,7 +422,7 @@ CREATE TABLE dbo.ActivityLogs (
     IpAddress  NVARCHAR(64)  NULL,
     CreatedAt  DATETIME2(7)  NOT NULL CONSTRAINT DF_ActivityLogs_CreatedAt DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT PK_ActivityLogs PRIMARY KEY CLUSTERED (Id),
-    CONSTRAINT CK_ActivityLogs_Action CHECK (Action IN (N'Create', N'Update', N'Delete', N'Post', N'Cancel', N'Approve'))
+    CONSTRAINT CK_ActivityLogs_Action CHECK (Action IN (N'Create', N'Update', N'Delete', N'Read', N'Post', N'Cancel', N'Approve'))
 );
 GO
 CREATE INDEX IX_ActivityLogs_CreatedAt ON dbo.ActivityLogs (CreatedAt);
@@ -719,9 +719,9 @@ FROM (VALUES
 
  (N'admin/role',                      N'Role',                  N'The roles that exist in this application.', N'users', N'Administration', 410, 1),
  (N'admin/menu',                      N'Menu',                  N'The pages of this application. Only the page name and description can be changed.', N'settings', N'Administration', 440, 1),
- (N'admin/log-aktivitas',             N'Activity Log',          N'History of user actions: who changed what and when.', N'history', N'Administration', 450, 1),
- (N'admin/log-login',                 N'Login Log',             N'History of successful and failed logins with IP addresses.', N'key', N'Administration', 460, 1),
- (N'admin/log-error',                 N'Error Log',             N'Application error records for monitoring and fixes.', N'bug', N'Administration', 470, 1)
+ (N'audit-trail/activity-log',             N'Activity Log',          N'History of user actions: who changed what and when.', N'history', N'Audit Trail', 510, 1),
+ (N'audit-trail/login-log',                 N'Login Log',             N'History of successful and failed logins with IP addresses.', N'key', N'Audit Trail', 520, 1),
+ (N'audit-trail/error-log',                 N'Error Log',             N'Application error records for monitoring and fixes.', N'bug', N'Audit Trail', 530, 1)
 ) AS v (Path, Title, Description, Icon, GroupName, SortOrder, IsMenu)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Menus m WHERE m.Path = v.Path);
 GO
