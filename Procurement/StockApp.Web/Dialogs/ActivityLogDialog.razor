@@ -1,0 +1,65 @@
+﻿@namespace StockApp.Web.Dialogs
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Activity detail</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
+        }
+
+        <div class="d-flex flex-wrap mb-4" style="gap: 24px;">
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Time</MudText><MudText>@Local(Row.CreatedAt)</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">User</MudText><MudText>@Row.UserName</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Action</MudText><MudText>@Row.Action</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Entity</MudText><MudText>@Row.EntityName #@Row.EntityId</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">IP</MudText><MudText>@(Row.IpAddress ?? "-")</MudText></div>
+        </div>
+
+        @if (loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (changes.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                @(Row.Action == "Read" ? "Nothing changed: the record was only viewed." : "No values were recorded.")
+            </MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Outlined="true" Class="mb-4">
+                <thead>
+                    <tr><th>Field</th><th>Before</th><th>After</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in changes)
+                    {
+                        <tr>
+                            <td><b>@c.Field</b></td>
+                            <td style="word-break: break-all; color: var(--mud-palette-error);">@c.Before</td>
+                            <td style="word-break: break-all; color: var(--mud-palette-success);">@c.After</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            <MudExpansionPanels Elevation="0" Outlined="true">
+                <MudExpansionPanel Text="Before (JSON)">
+                    <pre style="white-space: pre-wrap; margin: 0;">@(oldJson ?? "-")</pre>
+                </MudExpansionPanel>
+                <MudExpansionPanel Text="After (JSON)">
+                    <pre style="white-space: pre-wrap; margin: 0;">@(newJson ?? "-")</pre>
+                </MudExpansionPanel>
+            </MudExpansionPanels>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Close">Close</MudButton>
+    </DialogActions>
+</MudDialog>

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using StockApp.Api.Auditing;
 using StockApp.Api.Querying;
 using StockApp.Data;
 using StockApp.Data.Entities;
@@ -13,7 +14,7 @@ namespace StockApp.Api.Controllers
     [ApiController]
     [Authorize]
     [Route("api/items")]
-    public class ItemsController(AppDbContext db) : ControllerBase
+    public class ItemsController(AppDbContext db, IActivityLogger activity) : ControllerBase
     {
         // Roles allowed to create, update, deactivate and change pictures.
         private const string EditRole = "Administrator";
@@ -150,7 +151,7 @@ namespace StockApp.Api.Controllers
         {
             var current = await db.Items.AsNoTracking()
                 .Where(e => e.Id == id)
-                .Select(e => new { e.CategoryId, e.Unit })
+                .Select(e => new { e.Name, e.CategoryId, e.Unit, e.MinStock, e.Description, e.IsActive })
                 .FirstOrDefaultAsync();
             if (current is null) return NotFound();
 
@@ -173,8 +174,30 @@ namespace StockApp.Api.Controllers
                 .SetProperty(e => e.Description, description)
                 .SetProperty(e => e.IsActive, dto.IsActive)
                 .SetProperty(e => e.UpdatedAt, now));
+            if (affected == 0) return NotFound();
 
-            return affected == 0 ? NotFound() : NoContent();
+            // ExecuteUpdate bypasses the change tracker, so the activity log entry is written here.
+            await activity.LogChangeAsync("Update", "Item", id.ToString(), $"Update Item \"{name}\" #{id}",
+                new Dictionary<string, object?>
+                {
+                    ["Name"] = current.Name,
+                    ["CategoryId"] = current.CategoryId,
+                    ["Unit"] = current.Unit,
+                    ["MinStock"] = current.MinStock,
+                    ["Description"] = current.Description,
+                    ["IsActive"] = current.IsActive,
+                },
+                new Dictionary<string, object?>
+                {
+                    ["Name"] = name,
+                    ["CategoryId"] = dto.CategoryId,
+                    ["Unit"] = unit,
+                    ["MinStock"] = dto.MinStock,
+                    ["Description"] = description,
+                    ["IsActive"] = dto.IsActive,
+                });
+
+            return NoContent();
         }
 
         /// <summary>Deactivated, not deleted, so stock and purchase history stay intact.</summary>
@@ -183,11 +206,20 @@ namespace StockApp.Api.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             var now = DateTime.UtcNow;
-            var affected = await db.Items.Where(e => e.Id == id).ExecuteUpdateAsync(s => s
+            var before = await db.Items.AsNoTracking().Where(e => e.Id == id)
+                .Select(e => new { e.Name, e.IsActive }).FirstOrDefaultAsync();
+            if (before is null) return NotFound();
+
+            await db.Items.Where(e => e.Id == id).ExecuteUpdateAsync(s => s
                 .SetProperty(e => e.IsActive, false)
                 .SetProperty(e => e.UpdatedAt, now));
 
-            return affected == 0 ? NotFound() : NoContent();
+            if (before.IsActive)
+                await activity.LogAsync("Delete", "Item", id.ToString(), $"Delete Item \"{before.Name}\" #{id}",
+                    new Dictionary<string, object?> { ["IsActive"] = true },
+                    new Dictionary<string, object?> { ["IsActive"] = false });
+
+            return NoContent();
         }
 
         // ---------------- picture ----------------
@@ -234,11 +266,19 @@ namespace StockApp.Api.Controllers
             if (fileName.Length > 200) fileName = fileName[^200..];
             var now = DateTime.UtcNow;
 
+            var previousFile = await db.Items.AsNoTracking().Where(e => e.Id == id)
+                .Select(e => e.ImageFileName).FirstOrDefaultAsync();
+
             await db.Items.Where(e => e.Id == id).ExecuteUpdateAsync(s => s
                 .SetProperty(e => e.ImageData, data)
                 .SetProperty(e => e.ImageContentType, contentType)
                 .SetProperty(e => e.ImageFileName, string.IsNullOrWhiteSpace(fileName) ? null : fileName)
                 .SetProperty(e => e.UpdatedAt, now));
+
+            // The picture itself is not stored in the log, only its name and size.
+            await activity.LogAsync("Update", "Item", id.ToString(), $"Upload picture of Item #{id}",
+                new Dictionary<string, object?> { ["ImageFileName"] = previousFile },
+                new Dictionary<string, object?> { ["ImageFileName"] = string.IsNullOrWhiteSpace(fileName) ? null : fileName, ["ImageBytes"] = data.Length });
 
             return NoContent();
         }
@@ -248,13 +288,22 @@ namespace StockApp.Api.Controllers
         public async Task<IActionResult> DeleteImage(int id)
         {
             var now = DateTime.UtcNow;
+            var previous = await db.Items.AsNoTracking().Where(e => e.Id == id)
+                .Select(e => new { e.ImageFileName, HasImage = e.ImageData != null }).FirstOrDefaultAsync();
+
             var affected = await db.Items.Where(e => e.Id == id).ExecuteUpdateAsync(s => s
                 .SetProperty(e => e.ImageData, (byte[]?)null)
                 .SetProperty(e => e.ImageContentType, (string?)null)
                 .SetProperty(e => e.ImageFileName, (string?)null)
                 .SetProperty(e => e.UpdatedAt, now));
+            if (affected == 0) return NotFound();
 
-            return affected == 0 ? NotFound() : NoContent();
+            if (previous is { HasImage: true })
+                await activity.LogAsync("Update", "Item", id.ToString(), $"Delete picture of Item #{id}",
+                    new Dictionary<string, object?> { ["ImageFileName"] = previous.ImageFileName },
+                    new Dictionary<string, object?> { ["ImageFileName"] = null });
+
+            return NoContent();
         }
 
         // ---------------- helpers ----------------

@@ -6,6 +6,8 @@ using StockApp.Web;
 using StockApp.Web.Services;
 using StockApp.Web.Services.Admin.Interface;
 using StockApp.Web.Services.Admin.Service;
+using StockApp.Web.Services.AuditTrail.Interface;
+using StockApp.Web.Services.AuditTrail.Service;
 using StockApp.Web.Services.Auth;
 using StockApp.Web.Services.MasterData.Interface;
 using StockApp.Web.Services.MasterData.Service;
@@ -48,6 +50,7 @@ builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IRoleUserService, RoleUserService>();
 builder.Services.AddScoped<IRoleMenuService, RoleMenuService>();
 builder.Services.AddScoped<AccessService>();
+builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 #endregion
 
 await builder.Build().RunAsync();

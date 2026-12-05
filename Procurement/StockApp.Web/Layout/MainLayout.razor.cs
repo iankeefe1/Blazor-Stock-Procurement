@@ -39,6 +39,7 @@ namespace StockApp.Web.Layout
             ["Transactions"] = Icons.Material.Filled.SwapHoriz,
             ["Reports"] = Icons.Material.Filled.Assessment,
             ["Administration"] = Icons.Material.Filled.AdminPanelSettings,
+            ["Audit Trail"] = Icons.Material.Filled.History,
         };
 
         private string CurrentPath => Nav.ToBaseRelativePath(Nav.Uri);
