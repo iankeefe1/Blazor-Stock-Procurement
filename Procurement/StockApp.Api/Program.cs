@@ -66,11 +66,18 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 builder.Services.AddControllers(o => o.Filters.Add<ActivityReadFilter>());
 builder.Services.AddOpenApi();
 
+builder.Services.AddSingleton<IErrorLogger, ErrorLogger>();
+
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+
 var app = builder.Build();
 
 // The database schema is created with the SQL scripts (StockApp_*.sql), not with EF migrations.
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
+
+app.UseMiddleware<ExceptionLoggingMiddleware>();
 
 app.UseHttpsRedirection();
 app.UseCors();

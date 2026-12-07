@@ -1,0 +1,50 @@
+﻿@namespace StockApp.Web.Dialogs
+@using MudBlazor
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Error detail</MudText>
+    </TitleContent>
+
+    <DialogContent>
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@error</MudAlert>
+        }
+
+        <div class="d-flex flex-wrap mb-4" style="gap: 24px;">
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Time</MudText><MudText>@Local(Row.CreatedAt)</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Source</MudText><MudText>@Row.Source</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Level</MudText><MudText>@Row.Level</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Request</MudText><MudText>@(Row.HttpMethod is null ? "-" : $"{Row.HttpMethod} ")@Row.RequestPath</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Status</MudText><MudText>@(Row.StatusCode?.ToString() ?? "-")</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">User ID</MudText><MudText>@(Row.UserId ?? "-")</MudText></div>
+            <div><MudText Typo="Typo.caption" Color="Color.Secondary">Trace ID</MudText><MudText>@(Row.TraceId ?? "-")</MudText></div>
+        </div>
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Message</MudText>
+        <MudText Class="mb-3" Style="word-break: break-word;">@Row.Message</MudText>
+
+        @if (!string.IsNullOrEmpty(Row.ExceptionType))
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Exception type</MudText>
+            <MudText Class="mb-3">@Row.ExceptionType</MudText>
+        }
+
+        @if (loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (!string.IsNullOrWhiteSpace(stackTrace))
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Stack trace</MudText>
+            <MudPaper Outlined="true" Elevation="0" Class="pa-3" Style="max-height: 360px; overflow: auto;">
+                <pre style="white-space: pre-wrap; margin: 0; font-size: 12px;">@stackTrace</pre>
+            </MudPaper>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Close">Close</MudButton>
+    </DialogActions>
+</MudDialog>

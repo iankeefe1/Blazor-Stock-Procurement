@@ -30,9 +30,23 @@ namespace StockApp.Data
 
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
+        public DbSet<ErrorLog> ErrorLogs => Set<ErrorLog>();
+
+        public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<PasswordResetToken>(e =>
+            {
+                e.ToTable("PasswordResetTokens");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.TokenHash).HasMaxLength(64).IsFixedLength().IsRequired();
+                e.Property(x => x.IpAddress).HasMaxLength(64);
+                e.HasIndex(x => x.TokenHash).IsUnique();
+                e.HasOne(x => x.UserAuth).WithMany().HasForeignKey(x => x.UserAuthId).OnDelete(DeleteBehavior.Cascade);
+            });
 
             #region auth
 
@@ -136,6 +150,21 @@ namespace StockApp.Data
             #endregion
 
             #region audit trail
+            builder.Entity<ErrorLog>(e =>
+            {
+                e.ToTable("ErrorLogs");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Source).HasMaxLength(20).IsRequired();
+                e.Property(x => x.Level).HasMaxLength(20).IsRequired();
+                e.Property(x => x.Message).HasMaxLength(1000).IsRequired();
+                e.Property(x => x.ExceptionType).HasMaxLength(200);
+                e.Property(x => x.RequestPath).HasMaxLength(300);
+                e.Property(x => x.HttpMethod).HasMaxLength(10);
+                e.Property(x => x.UserId).HasMaxLength(450);
+                e.Property(x => x.TraceId).HasMaxLength(64);
+            });
+
+
             builder.Entity<ActivityLog>(e =>
             {
                 e.ToTable("ActivityLogs");
