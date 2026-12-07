@@ -6,8 +6,9 @@
      2. Tabel master, transaksi, stok, log (rancangan database)
      3. Employees, LoginLogs, UserAuth (login buatan sendiri, tanpa ASP.NET Identity)
      4. AppParameters + AppParameterValues (kode singkat, IsEditable, IsAddable)
-     5. Data awal: 3 gudang, 4 karyawan, akun admin, 9 parameter
+     5. Data awal: 3 gudang, 4 karyawan, akun admin, 10 parameter
      6. Roles, Menus, Role User, Role Menu (scripts 16-19)
+     6b. Audit Trail (script 20) and forgot password: PasswordResetTokens + parameter RESETMIN (script 21)
    7. Code generators: usp_GenerateEntity, usp_GenerateDto, usp_GenerateController, usp_GenerateService, usp_GenerateServiceInterface
 
    First login:  username  admin   password  Admin123!   (change it after signing in)
@@ -513,6 +514,22 @@ CREATE TABLE dbo.UserAuth (
 );
 GO
 
+/* One-time password reset links sent by email (forgot password). Only the SHA-256 hash of the token is stored. */
+CREATE TABLE dbo.PasswordResetTokens (
+    Id         BIGINT IDENTITY(1,1) NOT NULL,
+    UserAuthId INT           NOT NULL,
+    TokenHash  CHAR(64)      NOT NULL,
+    ExpiresAt  DATETIME2(7)  NOT NULL,
+    UsedAt     DATETIME2(7)  NULL,
+    IpAddress  NVARCHAR(64)  NULL,
+    CreatedAt  DATETIME2(7)  NOT NULL CONSTRAINT DF_PasswordResetTokens_CreatedAt DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_PasswordResetTokens PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT UQ_PasswordResetTokens_TokenHash UNIQUE (TokenHash),
+    CONSTRAINT FK_PasswordResetTokens_UserAuth FOREIGN KEY (UserAuthId) REFERENCES dbo.UserAuth (Id) ON DELETE CASCADE
+);
+CREATE INDEX IX_PasswordResetTokens_UserAuthId ON dbo.PasswordResetTokens (UserAuthId);
+GO
+
 /* ============================================================================
    11. APP PARAMETERS
    ============================================================================ */
@@ -570,7 +587,8 @@ INSERT INTO dbo.AppParameters (Code, Name, Description) VALUES
  (N'FILEMAX',        N'Ukuran maksimal lampiran', N'Dalam MB per file.'),
  (N'STOKMINUS',          N'Izinkan stok minus',       N'Kalau false, pengeluaran barang ditolak bila stok tidak cukup.'),
  (N'LOGINRET',    N'Masa simpan login log',        N'Dalam bulan.'),
- (N'ERRORRET',    N'Masa simpan error log',        N'Dalam bulan.');
+ (N'ERRORRET',    N'Masa simpan error log',        N'Dalam bulan.'),
+ (N'RESETMIN',    N'Password reset link lifetime',  N'In minutes. After this time the link in the email no longer works.');
 
 GO
 
@@ -590,7 +608,8 @@ FROM (VALUES
  (N'FILEMAX',        N'10',               NULL,                 1),
  (N'STOKMINUS',          N'false',            NULL,                 1),
  (N'LOGINRET',    N'24',               NULL,                 1),
- (N'ERRORRET',    N'12',               NULL,                 1)
+ (N'ERRORRET',    N'12',               NULL,                 1),
+ (N'RESETMIN',    N'30',               NULL,                 1)
 ) AS v (Code, [Value], Label, SortOrder)
 JOIN dbo.AppParameters p ON p.Code = v.Code;
 GO
@@ -1476,4 +1495,4 @@ GO
 
 -- Cek cepat:
 -- SELECT name FROM sys.tables ORDER BY name;
--- SELECT u.UserName, e.Nik, e.Name, e.Role FROM dbo.UserAuth u JOIN dbo.Employees e ON e.Id = u.EmployeeId;
+-- SELECT u.UserName, e.Nik, e.Name, e.Email FROM dbo.UserAuth u JOIN dbo.Employees e ON e.Id = u.EmployeeId;
