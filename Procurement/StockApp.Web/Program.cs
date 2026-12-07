@@ -26,6 +26,7 @@ builder.Services.AddScoped<TokenStore>();
 builder.Services.AddScoped<ApiAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<ApiAuthStateProvider>());
 builder.Services.AddScoped<AuthMessageHandler>();
+builder.Services.AddSingleton<ILoggerProvider, ClientErrorLoggerProvider>();
 
 // HttpClient ke API (otomatis membawa token)
 builder.Services.AddScoped(sp =>
@@ -51,6 +52,9 @@ builder.Services.AddScoped<IRoleUserService, RoleUserService>();
 builder.Services.AddScoped<IRoleMenuService, RoleMenuService>();
 builder.Services.AddScoped<AccessService>();
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
+builder.Services.AddScoped<IErrorLogService, ErrorLogService>();
+builder.Services.AddScoped<ILoginLogService, LoginLogService>();
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 #endregion
 
 await builder.Build().RunAsync();

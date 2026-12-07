@@ -6,16 +6,16 @@
 @using StockApp.Web.Layout
 
 
-<PageTitle>Masuk · StockApp</PageTitle>
+<PageTitle>Sign in · StockApp</PageTitle>
 
-<div style="min-height:100vh; display:grid; place-items:center; padding:16px; background:linear-gradient(135deg, #1565C0 0%, #0D47A1 55%, #00897B 140%);">
-    <MudPaper Elevation="8" Class="pa-8" Style="width:100%; max-width:420px; border-radius:16px;">
+<div style="min-height:100vh; display:grid; place-items:center; padding:16px; background:var(--mud-palette-background);">
+    <MudPaper Outlined="true" Elevation="0" Class="pa-8" Style="width:100%; max-width:400px;">
         <MudStack AlignItems="AlignItems.Center" Spacing="1" Class="mb-6">
             <MudAvatar Color="Color.Primary" Size="Size.Large">
                 <MudIcon Icon="@Icons.Material.Filled.Inventory2" />
             </MudAvatar>
-            <MudText Typo="Typo.h5" Class="font-weight-bold">StockApp</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary">Masuk untuk mengelola stok barang</MudText>
+            <MudText Typo="Typo.h5">StockApp</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Sign in to manage your stock</MudText>
         </MudStack>
 
         <MudStack Spacing="3">
@@ -45,8 +45,10 @@
                        FullWidth="true"
                        Disabled="loading"
                        OnClick="SignIn">
-                @(loading ? "Memproses…" : "Masuk")
+                @(loading ? "Signing in…" : "Sign in")
             </MudButton>
+
+            <MudLink Href="forgot-password" Typo="Typo.body2" Class="align-self-center">Forgot password?</MudLink>
         </MudStack>
     </MudPaper>
 </div>
