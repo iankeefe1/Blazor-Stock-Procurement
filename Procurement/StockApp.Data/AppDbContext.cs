@@ -34,6 +34,8 @@ namespace StockApp.Data
 
         public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
+        public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -99,6 +101,17 @@ namespace StockApp.Data
                 e.Property(x => x.Icon).HasMaxLength(30);
                 e.Property(x => x.GroupName).HasMaxLength(50).IsRequired();
                 e.HasIndex(x => x.Path).IsUnique();
+            });
+
+            builder.Entity<EmailLog>(e =>
+            {
+                e.ToTable("EmailLogs");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.ToAddress).HasMaxLength(256).IsRequired();
+                e.Property(x => x.Subject).HasMaxLength(200).IsRequired();
+                e.Property(x => x.Purpose).HasMaxLength(50).IsRequired();
+                e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+                e.Property(x => x.ErrorMessage).HasMaxLength(1000);
             });
 
             #endregion

@@ -80,7 +80,7 @@ namespace StockApp.Api.Controllers
 
             try
             {
-                await email.SendAsync(user.Employee.Email, "Reset your StockApp password", Body(user.Employee.Name, link, minutes));
+                await email.SendAsync(user.Employee.Email, "Reset your StockApp password", Body(user.Employee.Name, link, minutes), "Password reset");
             }
             catch (Exception ex)
             {

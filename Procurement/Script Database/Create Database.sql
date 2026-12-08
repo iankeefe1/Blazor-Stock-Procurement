@@ -8,7 +8,7 @@
      4. AppParameters + AppParameterValues (kode singkat, IsEditable, IsAddable)
      5. Data awal: 3 gudang, 4 karyawan, akun admin, 10 parameter
      6. Roles, Menus, Role User, Role Menu (scripts 16-19)
-     6b. Audit Trail (script 20) and forgot password: PasswordResetTokens + parameter RESETMIN (script 21)
+     6b. Audit Trail (script 20), forgot password: PasswordResetTokens + parameter RESETMIN (script 21), Email Log (script 22)
    7. Code generators: usp_GenerateEntity, usp_GenerateDto, usp_GenerateController, usp_GenerateService, usp_GenerateServiceInterface
 
    First login:  username  admin   password  Admin123!   (change it after signing in)
@@ -530,6 +530,21 @@ CREATE TABLE dbo.PasswordResetTokens (
 CREATE INDEX IX_PasswordResetTokens_UserAuthId ON dbo.PasswordResetTokens (UserAuthId);
 GO
 
+/* Every email the system sends (or tries to send). The subject is stored, the body is not. */
+CREATE TABLE dbo.EmailLogs (
+    Id           BIGINT IDENTITY(1,1) NOT NULL,
+    CreatedAt    DATETIME2(7)   NOT NULL CONSTRAINT DF_EmailLogs_CreatedAt DEFAULT (SYSUTCDATETIME()),
+    ToAddress    NVARCHAR(256)  NOT NULL,
+    Subject      NVARCHAR(200)  NOT NULL,
+    Purpose      NVARCHAR(50)   NOT NULL CONSTRAINT DF_EmailLogs_Purpose DEFAULT (N'General'),
+    Status       NVARCHAR(20)   NOT NULL,
+    ErrorMessage NVARCHAR(1000) NULL,
+    CONSTRAINT PK_EmailLogs PRIMARY KEY CLUSTERED (Id),
+    CONSTRAINT CK_EmailLogs_Status CHECK (Status IN (N'Sent', N'Failed', N'Not configured'))
+);
+CREATE INDEX IX_EmailLogs_CreatedAt ON dbo.EmailLogs (CreatedAt);
+GO
+
 /* ============================================================================
    11. APP PARAMETERS
    ============================================================================ */
@@ -740,7 +755,8 @@ FROM (VALUES
  (N'admin/menu',                      N'Menu',                  N'The pages of this application. Only the page name and description can be changed.', N'settings', N'Administration', 440, 1),
  (N'audit-trail/activity-log',             N'Activity Log',          N'History of user actions: who changed what and when.', N'history', N'Audit Trail', 510, 1),
  (N'audit-trail/login-log',                 N'Login Log',             N'History of successful and failed logins with IP addresses.', N'key', N'Audit Trail', 520, 1),
- (N'audit-trail/error-log',                 N'Error Log',             N'Application error records for monitoring and fixes.', N'bug', N'Audit Trail', 530, 1)
+ (N'audit-trail/error-log',                 N'Error Log',             N'Application error records for monitoring and fixes.', N'bug', N'Audit Trail', 530, 1),
+ (N'audit-trail/email-log',                 N'Email Log',             N'Emails sent by the system, with the result and the error if sending failed.', N'mail', N'Audit Trail', 540, 1)
 ) AS v (Path, Title, Description, Icon, GroupName, SortOrder, IsMenu)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Menus m WHERE m.Path = v.Path);
 GO
