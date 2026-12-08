@@ -16,7 +16,7 @@ namespace StockApp.Api.Auditing
         ILogger<AuditSaveChangesInterceptor> logger) : SaveChangesInterceptor
     {
         // Tables that are logs themselves.
-        private static readonly HashSet<string> SkipEntities = ["ActivityLog", "LoginLog", "ErrorLog"];
+        private static readonly HashSet<string> SkipEntities = ["ActivityLog", "LoginLog", "ErrorLog", "PasswordResetToken", "EmailLog"];
 
         // Never written to the log (technical or secret). Binary columns (pictures) are skipped automatically.
         private static readonly HashSet<string> SkipProperties = ["CreatedAt", "UpdatedAt", "RowVersion", "PasswordHash"];
