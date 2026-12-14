@@ -36,6 +36,9 @@ namespace StockApp.Data
 
         public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
 
+        public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+        public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -49,6 +52,37 @@ namespace StockApp.Data
                 e.HasIndex(x => x.TokenHash).IsUnique();
                 e.HasOne(x => x.UserAuth).WithMany().HasForeignKey(x => x.UserAuthId).OnDelete(DeleteBehavior.Cascade);
             });
+
+            #region purchase order
+            builder.Entity<PurchaseOrder>(e =>
+            {
+                e.ToTable("PurchaseOrders");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.PoNumber).HasMaxLength(30).IsRequired();
+                e.Property(x => x.OrderDate).HasColumnType("date");
+                e.Property(x => x.ExpectedDate).HasColumnType("date");
+                e.Property(x => x.OrderType).HasMaxLength(10).IsRequired();
+                e.Property(x => x.VatPercent).HasColumnType("decimal(5,2)");
+                e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+                e.Property(x => x.Notes).HasMaxLength(500);
+                e.Property(x => x.ApprovedBy).HasMaxLength(450);
+                e.Property(x => x.CreatedBy).HasMaxLength(450);
+                e.Property(x => x.UpdatedBy).HasMaxLength(450);
+                e.HasIndex(x => x.PoNumber).IsUnique();
+                e.HasOne(x => x.Supplier).WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict);
+                e.HasMany(x => x.Lines).WithOne(x => x.PurchaseOrder).HasForeignKey(x => x.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<PurchaseOrderLine>(e =>
+            {
+                e.ToTable("PurchaseOrderLines");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Description).HasMaxLength(300);
+                e.Property(x => x.Quantity).HasColumnType("decimal(18,2)");
+                e.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
+                e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
+            });
+            #endregion
 
             #region auth
 
