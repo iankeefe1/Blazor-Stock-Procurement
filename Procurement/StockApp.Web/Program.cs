@@ -11,6 +11,8 @@ using StockApp.Web.Services.AuditTrail.Service;
 using StockApp.Web.Services.Auth;
 using StockApp.Web.Services.MasterData.Interface;
 using StockApp.Web.Services.MasterData.Service;
+using StockApp.Web.Services.PurchaseOrder.Interface;
+using StockApp.Web.Services.PurchaseOrder.Service;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -56,6 +58,7 @@ builder.Services.AddScoped<IErrorLogService, ErrorLogService>();
 builder.Services.AddScoped<ILoginLogService, LoginLogService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddScoped<IEmailLogService, EmailLogService>();
+builder.Services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
 #endregion
 
 await builder.Build().RunAsync();

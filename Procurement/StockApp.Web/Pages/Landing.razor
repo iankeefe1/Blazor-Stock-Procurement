@@ -1,0 +1,224 @@
+﻿@page "/"
+@layout EmptyLayout
+@inject IJSRuntime JS
+
+@using MudBlazor
+@using StockApp.Web.Layout
+
+<PageTitle>StockApp · Procurement and stock management</PageTitle>
+
+<div class="lp">
+
+    @* ---------- top bar ---------- *@
+    <header class="lp-nav">
+        <div class="lp-wrap lp-nav-inner">
+            <a class="lp-brand" href="/">
+                <span class="lp-logo"><MudIcon Icon="@Icons.Material.Filled.Inventory2" Size="Size.Small" /></span>
+                StockApp
+            </a>
+            <nav class="lp-links">
+                <a href="#features" @onclick='() => ScrollTo("features")' @onclick:preventDefault>Features</a>
+                <a href="#how" @onclick='() => ScrollTo("how")' @onclick:preventDefault>How it works</a>
+                <a href="#audit" @onclick='() => ScrollTo("audit")' @onclick:preventDefault>Audit trail</a>
+            </nav>
+            <a class="lp-btn lp-btn-primary lp-btn-sm" href="login">Sign in</a>
+        </div>
+    </header>
+
+    @* ---------- hero ---------- *@
+    <section class="lp-hero">
+        <div class="lp-wrap lp-hero-inner">
+            <div class="lp-hero-text">
+                <span class="lp-eyebrow">Procurement &amp; stock management</span>
+                <h1>Know what you ordered, what arrived, and what it cost.</h1>
+                <p class="lp-lead">
+                    StockApp keeps purchase orders, goods receipts and stock per warehouse in one place,
+                    and works out late-delivery penalties for you.
+                </p>
+                <div class="lp-cta">
+                    <a class="lp-btn lp-btn-primary" href="login">Sign in</a>
+                    <a class="lp-btn lp-btn-ghost" href="#how" @onclick='() => ScrollTo("how")' @onclick:preventDefault>See how it works</a>
+                </div>
+                <ul class="lp-trust">
+                    <li>Role-based access</li>
+                    <li>Full audit trail</li>
+                    <li>Made for purchasing and warehouse teams</li>
+                </ul>
+            </div>
+
+            <div class="lp-hero-visual" aria-hidden="true">
+                <div class="lp-card lp-mock">
+                    <div class="lp-mock-head">
+                        <div>
+                            <div class="lp-mock-title">PO-2026-0012</div>
+                            <div class="lp-mock-sub">Sample supplier · expected 20 Dec</div>
+                        </div>
+                        <span class="lp-chip lp-chip-info">Approved</span>
+                    </div>
+                    <table class="lp-mock-table">
+                        <thead>
+                            <tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Total</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Thermal paper roll</td><td class="r">100</td><td class="r">12.500</td><td class="r">1.250.000</td></tr>
+                            <tr><td>Packing tape</td><td class="r">40</td><td class="r">18.000</td><td class="r">720.000</td></tr>
+                            <tr><td>Pallet wrap</td><td class="r">25</td><td class="r">65.000</td><td class="r">1.625.000</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="lp-mock-sum">
+                        <div><span>Subtotal</span><span>3.595.000</span></div>
+                        <div><span>VAT 11%</span><span>395.450</span></div>
+                        <div class="lp-warn"><span>Late penalty · 3 days</span><span>− 33.000</span></div>
+                        <div class="lp-total"><span>Total</span><span>3.957.450</span></div>
+                    </div>
+                </div>
+
+                <div class="lp-card lp-float">
+                    <div class="lp-float-label">Received so far</div>
+                    <div class="lp-float-value">60 <small>of 100</small></div>
+                    <div class="lp-bar"><span style="width:60%"></span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---------- features ---------- *@
+    <section class="lp-section" id="features">
+        <div class="lp-wrap">
+            <div class="lp-head">
+                <span class="lp-eyebrow">Features</span>
+                <h2>Everything from order to shelf</h2>
+                <p>One workflow for buying and receiving, so purchasing and the warehouse always see the same numbers.</p>
+            </div>
+
+            <div class="lp-grid">
+                <article class="lp-card lp-feature">
+                    <span class="lp-ico"><MudIcon Icon="@Icons.Material.Filled.ShoppingCart" /></span>
+                    <h3>Purchase orders</h3>
+                    <p>Create, approve and track orders for goods or services, with optional VAT and an expected delivery date.</p>
+                </article>
+                <article class="lp-card lp-feature">
+                    <span class="lp-ico"><MudIcon Icon="@Icons.Material.Filled.LocalShipping" /></span>
+                    <h3>Goods receipt</h3>
+                    <p>Receive deliveries in parts. Goods update the stock, a service is received once and closes the order.</p>
+                </article>
+                <article class="lp-card lp-feature">
+                    <span class="lp-ico"><MudIcon Icon="@Icons.Material.Filled.Receipt" /></span>
+                    <h3>Printable summary</h3>
+                    <p>Print the full breakdown of a receipt: items, VAT, penalty and the final amount to pay.</p>
+                </article>
+                <article class="lp-card lp-feature">
+                    <span class="lp-ico"><MudIcon Icon="@Icons.Material.Filled.Schedule" /></span>
+                    <h3>Late penalty</h3>
+                    <p>Calculated automatically from the days late. The daily percentage is a setting, not hard-coded.</p>
+                </article>
+                <article class="lp-card lp-feature">
+                    <span class="lp-ico"><MudIcon Icon="@Icons.Material.Filled.Warehouse" /></span>
+                    <h3>Stock per warehouse</h3>
+                    <p>Every movement is recorded and never edited, so the balance of each product can always be explained.</p>
+                </article>
+                <article class="lp-card lp-feature">
+                    <span class="lp-ico"><MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings" /></span>
+                    <h3>Roles and access</h3>
+                    <p>Decide which role can open which page. People only see the menus they need.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    @* ---------- how it works ---------- *@
+    <section class="lp-section lp-alt" id="how">
+        <div class="lp-wrap">
+            <div class="lp-head">
+                <span class="lp-eyebrow">How it works</span>
+                <h2>Three steps, one record</h2>
+            </div>
+
+            <ol class="lp-steps">
+                <li class="lp-card">
+                    <span class="lp-step-no">1</span>
+                    <h3>Order</h3>
+                    <p>Purchasing creates a purchase order for a supplier and sets the date the goods are expected. A manager approves it.</p>
+                </li>
+                <li class="lp-card">
+                    <span class="lp-step-no">2</span>
+                    <h3>Receive</h3>
+                    <p>When the delivery arrives, the warehouse records what was actually received. Stock goes up, the order moves forward.</p>
+                </li>
+                <li class="lp-card">
+                    <span class="lp-step-no">3</span>
+                    <h3>Settle</h3>
+                    <p>StockApp totals the items, adds VAT and subtracts the late penalty. Print the summary and pay the right amount.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    @* ---------- audit trail ---------- *@
+    <section class="lp-section" id="audit">
+        <div class="lp-wrap lp-split">
+            <div>
+                <span class="lp-eyebrow">Audit trail</span>
+                <h2>Every change has a name and a time</h2>
+                <p class="lp-lead">
+                    See who created, changed or opened a record, with the values before and after.
+                    Sign-ins, errors and emails are logged too, so problems are easy to trace.
+                </p>
+                <ul class="lp-checks">
+                    <li>Activity log with before and after values</li>
+                    <li>Login log with result, address and browser</li>
+                    <li>Error log for the API and the web app</li>
+                    <li>Email log with the reason when sending fails</li>
+                </ul>
+            </div>
+
+            <div class="lp-card lp-log" aria-hidden="true">
+                <div class="lp-log-row">
+                    <span class="lp-chip lp-chip-ok">Create</span>
+                    <span class="lp-log-text">PurchaseOrder <b>PO-2026-0012</b></span>
+                    <span class="lp-log-time">09:14</span>
+                </div>
+                <div class="lp-log-row">
+                    <span class="lp-chip lp-chip-info">Update</span>
+                    <span class="lp-log-text">Status <b>Draft</b> → <b>Approved</b></span>
+                    <span class="lp-log-time">09:31</span>
+                </div>
+                <div class="lp-log-row">
+                    <span class="lp-chip lp-chip-ok">Create</span>
+                    <span class="lp-log-text">GoodsReceipt <b>GR-2026-0007</b></span>
+                    <span class="lp-log-time">13:02</span>
+                </div>
+                <div class="lp-log-row">
+                    <span class="lp-chip lp-chip-warn">Read</span>
+                    <span class="lp-log-text">Item <b>Packing tape</b></span>
+                    <span class="lp-log-time">13:40</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ---------- call to action ---------- *@
+    <section class="lp-section lp-final">
+        <div class="lp-wrap">
+            <div class="lp-card lp-final-card">
+                <h2>Ready to get started?</h2>
+                <p>Sign in to manage purchase orders, deliveries and stock.</p>
+                <a class="lp-btn lp-btn-primary" href="login">Sign in</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="lp-footer">
+        <div class="lp-wrap lp-footer-inner">
+            <span>© @DateTime.Now.Year StockApp</span>
+            <span>Procurement and stock management</span>
+        </div>
+    </footer>
+</div>
+
+@code {
+    // Smooth-scrolls to a section instead of jumping. The id values are fixed constants from this page.
+    private async Task ScrollTo(string id) =>
+        await JS.InvokeVoidAsync("eval",
+            $"document.getElementById('{id}')?.scrollIntoView({{ behavior: 'smooth', block: 'start' }})");
+}

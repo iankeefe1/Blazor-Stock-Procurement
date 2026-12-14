@@ -8,7 +8,7 @@
      4. AppParameters + AppParameterValues (kode singkat, IsEditable, IsAddable)
      5. Data awal: 3 gudang, 4 karyawan, akun admin, 10 parameter
      6. Roles, Menus, Role User, Role Menu (scripts 16-19)
-     6b. Audit Trail (script 20), forgot password: PasswordResetTokens + parameter RESETMIN (script 21), Email Log (script 22)
+     6b. Audit Trail (script 20), forgot password: PasswordResetTokens + parameter RESETMIN (script 21), Email Log (script 22, PO: script 23)
    7. Code generators: usp_GenerateEntity, usp_GenerateDto, usp_GenerateController, usp_GenerateService, usp_GenerateServiceInterface
 
    First login:  username  admin   password  Admin123!   (change it after signing in)
@@ -178,6 +178,9 @@ CREATE TABLE dbo.PurchaseOrders (
     SupplierId   INT           NOT NULL,
     OrderDate    DATE          NOT NULL,
     ExpectedDate DATE          NULL,
+    OrderType    NVARCHAR(10)  NOT NULL CONSTRAINT DF_PurchaseOrders_OrderType  DEFAULT (N'Goods'),
+    IncludeVat   BIT           NOT NULL CONSTRAINT DF_PurchaseOrders_IncludeVat DEFAULT (0),
+    VatPercent   DECIMAL(5,2)  NOT NULL CONSTRAINT DF_PurchaseOrders_VatPercent DEFAULT (0),
     Status       NVARCHAR(20)  NOT NULL CONSTRAINT DF_PurchaseOrders_Status DEFAULT (N'Draft'),
     Notes        NVARCHAR(500) NULL,
     ApprovedBy   NVARCHAR(450) NULL,
@@ -189,7 +192,8 @@ CREATE TABLE dbo.PurchaseOrders (
     [RowVersion] ROWVERSION    NOT NULL,
     CONSTRAINT PK_PurchaseOrders PRIMARY KEY CLUSTERED (Id),
     CONSTRAINT UQ_PurchaseOrders_PoNumber UNIQUE (PoNumber),
-    CONSTRAINT CK_PurchaseOrders_Status CHECK (Status IN (N'Draft', N'Disetujui', N'Diterima sebagian', N'Selesai', N'Dibatalkan')),
+    CONSTRAINT CK_PurchaseOrders_Status CHECK (Status IN (N'Draft', N'Approved', N'Partially Received', N'Closed', N'Cancelled')),
+    CONSTRAINT CK_PurchaseOrders_OrderType CHECK (OrderType IN (N'Goods', N'Service')),
     CONSTRAINT FK_PurchaseOrders_Suppliers FOREIGN KEY (SupplierId) REFERENCES dbo.Suppliers (Id)
 );
 GO
@@ -200,11 +204,12 @@ GO
 CREATE TABLE dbo.PurchaseOrderLines (
     Id              INT IDENTITY(1,1) NOT NULL,
     PurchaseOrderId INT           NOT NULL,
-    ItemId          INT           NOT NULL,
+    ItemId          INT           NULL,       -- empty for a Service line
+    Description     NVARCHAR(300) NULL,       -- used by Service lines
     Quantity        DECIMAL(18,2) NOT NULL,
     UnitPrice       DECIMAL(18,2) NOT NULL CONSTRAINT DF_PurchaseOrderLines_UnitPrice DEFAULT (0),
     CONSTRAINT PK_PurchaseOrderLines PRIMARY KEY CLUSTERED (Id),
-    CONSTRAINT UQ_PurchaseOrderLines_Item UNIQUE (PurchaseOrderId, ItemId),
+    CONSTRAINT CK_PurchaseOrderLines_ItemOrDescription CHECK (ItemId IS NOT NULL OR Description IS NOT NULL),
     CONSTRAINT CK_PurchaseOrderLines_Quantity  CHECK (Quantity > 0),
     CONSTRAINT CK_PurchaseOrderLines_UnitPrice CHECK (UnitPrice >= 0),
     CONSTRAINT FK_PurchaseOrderLines_PurchaseOrders FOREIGN KEY (PurchaseOrderId) REFERENCES dbo.PurchaseOrders (Id) ON DELETE CASCADE,
@@ -212,6 +217,8 @@ CREATE TABLE dbo.PurchaseOrderLines (
 );
 GO
 CREATE INDEX IX_PurchaseOrderLines_ItemId ON dbo.PurchaseOrderLines (ItemId);
+-- One goods line per item in a PO (service lines have no item)
+CREATE UNIQUE INDEX UX_PurchaseOrderLines_PO_Item ON dbo.PurchaseOrderLines (PurchaseOrderId, ItemId) WHERE ItemId IS NOT NULL;
 GO
 
 /* ============================================================================
@@ -603,7 +610,8 @@ INSERT INTO dbo.AppParameters (Code, Name, Description) VALUES
  (N'STOKMINUS',          N'Izinkan stok minus',       N'Kalau false, pengeluaran barang ditolak bila stok tidak cukup.'),
  (N'LOGINRET',    N'Masa simpan login log',        N'Dalam bulan.'),
  (N'ERRORRET',    N'Masa simpan error log',        N'Dalam bulan.'),
- (N'RESETMIN',    N'Password reset link lifetime',  N'In minutes. After this time the link in the email no longer works.');
+ (N'RESETMIN',    N'Password reset link lifetime',  N'In minutes. After this time the link in the email no longer works.'),
+ (N'VATPCT',      N'VAT percent',                   N'VAT (PPN) percent added to a Purchase Order when "Include VAT" is checked.');
 
 GO
 
@@ -624,7 +632,8 @@ FROM (VALUES
  (N'STOKMINUS',          N'false',            NULL,                 1),
  (N'LOGINRET',    N'24',               NULL,                 1),
  (N'ERRORRET',    N'12',               NULL,                 1),
- (N'RESETMIN',    N'30',               NULL,                 1)
+ (N'RESETMIN',    N'30',               NULL,                 1),
+ (N'VATPCT',      N'11',               NULL,                 1)
 ) AS v (Code, [Value], Label, SortOrder)
 JOIN dbo.AppParameters p ON p.Code = v.Code;
 GO
